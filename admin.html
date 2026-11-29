@@ -1677,11 +1677,8 @@
             const r = await Swal.fire({
                 icon: 'warning', title: `¿Vaciar "${nombre}"?`,
                 html: `<p>Se eliminarán <strong>${total} preguntas</strong> de esta materia. No se puede deshacer.</p>
-                       <p style="font-size:0.85rem;color:#666;margin-top:8px;">Se descargará antes una copia de respaldo (.json). Si algunas preguntas fueron <em>movidas</em> desde otra materia, solo existen aquí.</p>
-                       <p style="margin-top:10px;font-size:0.85rem;">Escribe <strong>ELIMINAR</strong> para confirmar:</p>`,
-                input: 'text', inputPlaceholder: 'ELIMINAR',
-                showCancelButton: true, confirmButtonText: 'Sí, vaciar materia', cancelButtonText: 'Cancelar', confirmButtonColor: '#ea4335',
-                preConfirm: (v) => (String(v || '').trim().toUpperCase() === 'ELIMINAR') ? true : Swal.showValidationMessage('Debes escribir ELIMINAR')
+                       <p style="font-size:0.85rem;color:#666;margin-top:8px;">Se descargará antes una copia de respaldo (.json). Si algunas preguntas fueron <em>movidas</em> desde otra materia, solo existen aquí.</p>`,
+                showCancelButton: true, confirmButtonText: 'Sí, vaciar materia', cancelButtonText: 'Cancelar', confirmButtonColor: '#ea4335'
             });
             if (!r.isConfirmed) return;
             try {
