@@ -372,7 +372,11 @@ function obtenerBloquesMateria(materia) {
         const b = parsearBloquesTexto(materia.examen_bloques);
         if (b.length) return b;
     }
-    return BLOQUES_EXAMEN_DEFECTO[materia.id] || null;
+    if (BLOQUES_EXAMEN_DEFECTO[materia.id]) return BLOQUES_EXAMEN_DEFECTO[materia.id];
+    // Si la materia se creó con otro ID, se reconoce por su nombre
+    const n = normalizarClaveBloque(materia.nombre);
+    if (n.includes('formulacion') && n.includes('evaluacion') && n.includes('titulacion')) return BLOQUES_EXAMEN_DEFECTO['formulacion-trabajo-titulacion'];
+    return null;
 }
 
 // Devuelve el índice del bloque al que pertenece la pregunta (según su "origen"), o -1

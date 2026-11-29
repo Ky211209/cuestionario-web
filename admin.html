@@ -645,6 +645,9 @@
                     <button id="btn-cargar-preguntas" class="btn-primary" style="padding:9px 18px; font-size:0.85rem; border-radius:7px;">
                         <i class="fas fa-sync-alt"></i> Cargar
                     </button>
+                    <button id="btn-vaciar-banco" class="btn-primary" style="padding:9px 18px; font-size:0.85rem; border-radius:7px; background:#ea4335; box-shadow:none;" title="Elimina TODAS las preguntas de la materia seleccionada">
+                        <i class="fas fa-trash"></i> Vaciar materia
+                    </button>
                 </div>
             </div>
 
@@ -1153,6 +1156,13 @@
         const BLOQUES_DEFECTO_TEXTO = {
             'formulacion-trabajo-titulacion': 'Computación Forense = 8\nSeguridad Informática | Seguridad de la Información = 8\nAuditoría de TI | Auditoría de Tecnologías de la Información | Auditoría TI = 7\nDesarrollo de App Web | Desarrollo de Aplicaciones Web | Desarrollo de Apps Web = 7'
         };
+        // Estructura por defecto: por ID o, si la materia tiene otro ID, por su nombre
+        function textoBloquesDefecto(m) {
+            if (!m) return '';
+            if (BLOQUES_DEFECTO_TEXTO[m.id]) return BLOQUES_DEFECTO_TEXTO[m.id];
+            const n = normClave(m.nombre);
+            return (n.includes('formulacion') && n.includes('evaluacion') && n.includes('titulacion')) ? BLOQUES_DEFECTO_TEXTO['formulacion-trabajo-titulacion'] : '';
+        }
         function normClave(t) {
             return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
         }
@@ -1169,7 +1179,7 @@
         }
         function bloquesDeMateria(materiaId) {
             const m = materias.find(x => x.id === materiaId);
-            const texto = (m && typeof m.examen_bloques === 'string' && m.examen_bloques.trim()) ? m.examen_bloques : BLOQUES_DEFECTO_TEXTO[materiaId];
+            const texto = (m && typeof m.examen_bloques === 'string' && m.examen_bloques.trim()) ? m.examen_bloques : textoBloquesDefecto(m || { id: materiaId });
             const b = parsearBloques(texto);
             return b.length ? b : null;
         }
@@ -1630,6 +1640,50 @@
                     Swal.fire('Error', e.message, 'error');
                 }
             });
+        };
+
+        // ── VACIAR BANCO DE UNA MATERIA (elimina TODAS sus preguntas) ───
+        document.getElementById('btn-vaciar-banco').onclick = async () => {
+            const materiaId = document.getElementById('filtro-materia-crud').value;
+            if (!materiaId) return Swal.fire('Atención', 'Selecciona una materia primero.', 'warning');
+            if (materiaActual !== materiaId || !todasLasPreguntas.length) {
+                return Swal.fire('Atención', 'Primero presiona "Cargar" para ver las preguntas de esta materia.', 'info');
+            }
+            const nombre = getNombreMateria(materiaId);
+            const total = todasLasPreguntas.length;
+            const r = await Swal.fire({
+                icon: 'warning', title: `¿Vaciar "${nombre}"?`,
+                html: `<p>Se eliminarán <strong>${total} preguntas</strong> de esta materia. No se puede deshacer.</p>
+                       <p style="font-size:0.85rem;color:#666;margin-top:8px;">Se descargará antes una copia de respaldo (.json). Si algunas preguntas fueron <em>movidas</em> desde otra materia, solo existen aquí.</p>
+                       <p style="margin-top:10px;font-size:0.85rem;">Escribe <strong>ELIMINAR</strong> para confirmar:</p>`,
+                input: 'text', inputPlaceholder: 'ELIMINAR',
+                showCancelButton: true, confirmButtonText: 'Sí, vaciar materia', cancelButtonText: 'Cancelar', confirmButtonColor: '#ea4335',
+                preConfirm: (v) => (String(v || '').trim().toUpperCase() === 'ELIMINAR') ? true : Swal.showValidationMessage('Debes escribir ELIMINAR')
+            });
+            if (!r.isConfirmed) return;
+            try {
+                // 1) Respaldo descargable
+                const respaldo = new Blob([JSON.stringify(todasLasPreguntas, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(respaldo);
+                a.download = `respaldo_${materiaId}_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                // 2) Eliminar en lotes
+                Swal.fire({ title: 'Eliminando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                let batch = writeBatch(db), ops = 0;
+                for (const p of todasLasPreguntas) {
+                    batch.delete(doc(db, `bancos_preguntas/${materiaId}/preguntas`, p.id)); ops++;
+                    if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
+                }
+                if (ops > 0) await batch.commit();
+                todasLasPreguntas = [];
+                renderResumenOrigenes(materiaId);
+                renderTablaPreguntas();
+                Swal.fire({ icon: 'success', title: 'Materia vaciada', text: `Se eliminaron ${total} preguntas. Ya puedes importar las nuevas.`, confirmButtonColor: '#1a73e8' });
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
         };
 
         // ── GUARDAR (CREAR o ACTUALIZAR) ────────────────────────────────
@@ -2202,7 +2256,7 @@
             matActiva.checked = m.activa !== false;
             matSemestre.value = m.semestre ? String(m.semestre) : '';
             matCodigo.value = m.codigo || '';
-            matBloques.value = (typeof m.examen_bloques === 'string' && m.examen_bloques.trim()) ? m.examen_bloques : (BLOQUES_DEFECTO_TEXTO[m.id] || '');
+            matBloques.value = (typeof m.examen_bloques === 'string' && m.examen_bloques.trim()) ? m.examen_bloques : textoBloquesDefecto(m);
             portadaNueva = null; quitarPortada = false;
             matRegenerarId.checked = false;
             matRegenerarFila.classList.toggle('hidden', idsRespaldo.has(m.id));   // los ID de la malla son fijos
