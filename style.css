@@ -67,10 +67,6 @@ header {
     #btn-header-return span { display: none; } /* Solo icono en móvil */
     #btn-header-return { padding: 7px 10px; }
 
-    #btn-logout {
-        padding: 6px 10px;
-        font-size: 0.78rem;
-    }
 }
 
 /* CONTENEDORES */
@@ -352,8 +348,6 @@ th { color: #1a73e8; background: #f8f9fa; text-transform: uppercase; }
     white-space: nowrap;
 }
 @media (max-width: 500px) {
-    #btn-actualizar span { display: none; } /* Solo icono en móvil */
-    #btn-actualizar { padding: 6px 10px; }
 }
 
 /* ==========================================================
@@ -986,3 +980,19 @@ body.auth-mode #loading-screen.container p { color: rgba(255, 255, 255, 0.75) !i
     #quiz-nav { top: 70px; right: 10px; width: min(270px, calc(100vw - 20px)); }
     .quiz-nav-panel { box-shadow: 0 14px 40px rgba(20, 35, 59, 0.25); }
 }
+
+/* MENÚ DE USUARIO (encabezado) */
+.user-menu { position: relative; }
+.user-menu-btn { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d9dce3; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-family: inherit; }
+.user-menu-btn:hover { background: #f1f3f4; }
+.user-menu-panel { display: none; position: absolute; right: 0; top: calc(100% + 8px); width: 270px; background: #fff; color: #202124; border: 1px solid #d9dce3; border-radius: 10px; padding: 14px 0 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); z-index: 1500; }
+.user-menu.abierto .user-menu-panel { display: block; }
+.um-nombre { padding: 0 18px; font-weight: 800; font-size: 0.9rem; word-break: break-word; }
+.um-email { padding: 4px 18px 12px; font-size: 0.8rem; color: #5f6368; word-break: break-all; }
+.um-sep { height: 1px; background: #e3e6ea; margin: 4px 0; }
+.um-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 18px; background: transparent; border: 0; border-radius: 0; color: #202124; font-size: 0.88rem; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; font-family: inherit; box-shadow: none; }
+.um-item:hover { background: #1a73e8; color: #fff; }
+.um-item i { width: 16px; color: #5f6368; }
+.um-item:hover i { color: #fff; }
+.um-item.hidden { display: none; }
+@media (max-width: 500px) { #user-info { display: inline !important; max-width: 90px; } }

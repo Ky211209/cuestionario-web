@@ -340,7 +340,12 @@ const BLOQUES_EXAMEN_DEFECTO = {
         { nombre: 'Computación Forense', alias: [], cantidad: 8 },
         { nombre: 'Seguridad Informática', alias: ['Seguridad de la Información'], cantidad: 8 },
         { nombre: 'Auditoría de TI', alias: ['Auditoría de Tecnologías de la Información', 'Auditoría TI'], cantidad: 7 },
-        { nombre: 'Desarrollo de App Web', alias: ['Desarrollo de Aplicaciones Web', 'Desarrollo de Apps Web'], cantidad: 7 }
+        { nombre: 'Desarrollo de App Web', alias: ['Desarrollo de Aplicaciones Web', 'Desarrollo de Apps Web'], cantidad: 7 },
+        // Materias de repaso del banco que NO entran al examen (cantidad 0): solo se ven en modo Estudio
+        { nombre: 'Gestión de Base de Datos', alias: [], cantidad: 0 },
+        { nombre: 'Minería de Datos', alias: [], cantidad: 0 },
+        { nombre: 'Tecnologías de Conmutación y Enrutamiento', alias: [], cantidad: 0 },
+        { nombre: 'Escalabilidad de Redes', alias: ['Escalabilidad y Redes'], cantidad: 0 }
     ]
 };
 let bloquesExamenActivos = null;   // estructura de la materia en curso (null = materia normal)
@@ -361,7 +366,7 @@ function parsearBloquesTexto(texto) {
         if (!m) return;
         const nombres = m[1].split('|').map(x => x.trim()).filter(Boolean);
         const cantidad = parseInt(m[2], 10);
-        if (nombres.length && cantidad > 0) bloques.push({ nombre: nombres[0], alias: nombres.slice(1), cantidad });
+        if (nombres.length && cantidad >= 0) bloques.push({ nombre: nombres[0], alias: nombres.slice(1), cantidad });
     });
     return bloques;
 }
@@ -523,6 +528,9 @@ onAuthStateChanged(auth, async (user) => {
         document.body.classList.remove('auth-mode');
         document.getElementById('user-display').classList.remove('hidden');
         document.getElementById('user-info').innerText = currentUserName.split(' ')[0].toUpperCase();
+        { const n=document.getElementById('um-nombre'), c=document.getElementById('um-email'), ad=document.getElementById('um-admin');
+          if (n) n.textContent = currentUserName; if (c) c.textContent = userEmail;
+          if (ad) ad.classList.toggle('hidden', !esAdminUser); }
 
         const welcomeName = document.getElementById('user-welcome-name');
         const welcomeSub = document.getElementById('user-welcome-sub');
@@ -868,7 +876,7 @@ function actualizarPanelBloques(modo) {
     }
     const total = bloquesPanel.reduce((t, b) => t + b.cantidad, 0);
     if (textoExamen) textoExamen.textContent = `${total} preguntas por materias, en el orden del examen`;
-    document.getElementById('bloques-lista').innerHTML = bloquesPanel.map((b, i) =>
+    document.getElementById('bloques-lista').innerHTML = bloquesPanel.filter(b => b.cantidad > 0).map((b, i) =>
         `<li><span>${i + 1}. ${escHtml(b.nombre)}</span><b>${b.cantidad} pregunta${b.cantidad !== 1 ? 's' : ''}</b></li>`).join('');
     contEstructura.style.display = modo === 'study' ? 'none' : 'block';
     contMateria.style.display = modo === 'study' ? 'block' : 'none';
@@ -2046,6 +2054,18 @@ async function accionBotonActualizar() {
 }
 
 document.getElementById('btn-actualizar').onclick = accionBotonActualizar;
+
+// Menú de usuario del encabezado
+(function conectarMenuUsuario(){
+    const menu = document.getElementById('user-menu'), btn = document.getElementById('user-menu-btn');
+    if (!menu || !btn) return;
+    const cerrar = () => { menu.classList.remove('abierto'); btn.setAttribute('aria-expanded','false'); };
+    btn.addEventListener('click', e => { e.stopPropagation(); const a = menu.classList.toggle('abierto'); btn.setAttribute('aria-expanded', a ? 'true' : 'false'); });
+    document.addEventListener('click', e => { if (!menu.contains(e.target)) cerrar(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+    menu.querySelectorAll('.um-item').forEach(i => i.addEventListener('click', cerrar));
+})();
+
 document.getElementById('btn-banner-actualizar').onclick = accionBotonActualizar;
 
 // Versión con la que se cargó esta página (línea base para detectar cambios)

@@ -20,9 +20,20 @@
         </div>
         <div id="user-display" class="hidden" style="display: flex; align-items: center; gap: 10px;">
             <button id="btn-header-return" class="btn-back hidden"><i class="fas fa-arrow-left"></i> <span>Volver al Menú</span></button>
-            <span id="user-info"></span>
-            <button id="btn-actualizar" class="btn-secondary" title="Buscar y aplicar actualizaciones"><i class="fas fa-rotate"></i> <span>Actualizar</span></button>
-            <button id="btn-logout" class="btn-secondary">Cerrar Sesión</button>
+            <div class="user-menu" id="user-menu">
+                <button type="button" id="user-menu-btn" class="user-menu-btn" aria-haspopup="true" aria-expanded="false" title="Menú de usuario">
+                    <span id="user-info"></span> <i class="fas fa-chevron-down" style="font-size:0.7rem"></i>
+                </button>
+                <div class="user-menu-panel" id="user-menu-panel" role="menu">
+                    <div class="um-nombre" id="um-nombre"></div>
+                    <div class="um-email" id="um-email"></div>
+                    <div class="um-sep"></div>
+                    <a class="um-item hidden" id="um-admin" href="admin.html" role="menuitem"><i class="fas fa-user-shield"></i> Panel de administración</a>
+                    <button id="btn-actualizar" class="um-item" type="button" role="menuitem" title="Buscar y aplicar actualizaciones"><i class="fas fa-rotate"></i> <span>Actualizar</span></button>
+                    <div class="um-sep"></div>
+                    <button id="btn-logout" class="um-item" type="button" role="menuitem"><i class="fas fa-right-from-bracket"></i> Cerrar Sesión</button>
+                </div>
+            </div>
         </div>
     </header>
 

@@ -292,6 +292,20 @@
             to   { opacity: 1; transform: translateY(0) scale(1); }
         }
 
+        /* Menú de usuario (desplegable) */
+        .user-menu { position: relative; }
+        .user-menu-btn { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #d9dce3; border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 0.85rem; color: #202124; cursor: pointer; font-family: inherit; }
+        .user-menu-btn:hover { background: #f1f3f4; }
+        .user-menu-panel { display: none; position: absolute; right: 0; top: calc(100% + 8px); width: 290px; background: #fff; color: #202124; border: 1px solid #d9dce3; border-radius: 10px; padding: 14px 0 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); z-index: 1500; }
+        .user-menu.abierto .user-menu-panel { display: block; }
+        .um-nombre { padding: 0 18px; font-weight: 800; font-size: 0.9rem; letter-spacing: 0.01em; word-break: break-word; }
+        .um-email { padding: 4px 18px 12px; font-size: 0.8rem; color: #5f6368; word-break: break-all; }
+        .um-sep { height: 1px; background: #e3e6ea; margin: 4px 0; }
+        .um-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 18px; background: transparent; border: 0; color: #202124; font-size: 0.88rem; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; font-family: inherit; }
+        .um-item:hover { background: #1a73e8; color: #fff; }
+        .um-item i { width: 16px; color: #5f6368; }
+        .um-item:hover i { color: #fff; }
+
         .modal-header {
             display: flex;
             align-items: center;
@@ -570,12 +584,18 @@
             <i class="fa-solid fa-shield-halved" style="color:#1a73e8;"></i>
             <h1>Panel Admin <span class="subtitle">QuizEli</span></h1>
         </div>
-        <div style="display: flex; gap: 15px; align-items: center;">
-            <span id="admin-name" style="font-weight: bold; color: #1a73e8;"></span>
-            <button onclick="window.location.href='index.html'" class="btn-secondary">
-                <i class="fas fa-arrow-left"></i> Simulador
+        <div class="user-menu" id="user-menu">
+            <button type="button" id="user-menu-btn" class="user-menu-btn" aria-haspopup="true" aria-expanded="false" title="Menú de usuario">
+                <span id="admin-iniciales">··</span> <i class="fas fa-caret-down"></i>
             </button>
-            <button id="btn-admin-logout" class="btn-secondary">Cerrar Sesión</button>
+            <div class="user-menu-panel" id="user-menu-panel" role="menu">
+                <div class="um-nombre" id="admin-name"></div>
+                <div class="um-email" id="admin-email"></div>
+                <div class="um-sep"></div>
+                <a href="index.html" class="um-item" role="menuitem"><i class="fas fa-arrow-left"></i> Simulador</a>
+                <div class="um-sep"></div>
+                <button type="button" id="btn-admin-logout" class="um-item" role="menuitem"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+            </div>
         </div>
     </header>
 
@@ -733,7 +753,7 @@
                 <div style="margin-bottom:12px;">
                     <label for="mat-bloques" style="font-size:0.82rem; font-weight:700; color:#5f6368; display:block; margin-bottom:6px;">Estructura del examen por materias <span style="font-weight:400;">(opcional)</span></label>
                     <textarea id="mat-bloques" rows="5" placeholder="Computación Forense = 8&#10;Seguridad Informática = 8&#10;Auditoría de TI = 7&#10;Desarrollo de App Web | Desarrollo de Aplicaciones Web = 7" style="width:100%; padding:10px; border-radius:5px; border:1px solid #ddd; font-family:inherit; font-size:0.85rem;"></textarea>
-                    <p style="font-size:0.75rem; color:#888; margin-top:4px;">Una línea por materia: <strong>Nombre = cantidad</strong>. Para aceptar otros nombres de la etiqueta <em>origen</em> sepárelos con <strong>|</strong> (ej. Desarrollo de App Web | Desarrollo de Aplicaciones Web = 7). En modo Examen se sortean esas preguntas al azar de cada materia, en ese orden. Déjelo vacío si la materia no usa esta estructura.</p>
+                    <p style="font-size:0.75rem; color:#888; margin-top:4px;">Una línea por materia: <strong>Nombre = cantidad</strong>. Para aceptar otros nombres de la etiqueta <em>origen</em> sepárelos con <strong>|</strong> (ej. Desarrollo de App Web | Desarrollo de Aplicaciones Web = 7). En modo Examen se sortean esas preguntas al azar de cada materia, en ese orden. Con <strong>= 0</strong> la materia pertenece al banco pero no entra al examen (solo Estudio). Déjelo vacío si la materia no usa esta estructura.</p>
                 </div>
 
                 <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; cursor:pointer; margin-bottom:8px;">
@@ -1154,7 +1174,7 @@
 
         // ── ESTRUCTURA DE EXAMEN POR MATERIAS (misma lógica que el simulador) ──
         const BLOQUES_DEFECTO_TEXTO = {
-            'formulacion-trabajo-titulacion': 'Computación Forense = 8\nSeguridad Informática | Seguridad de la Información = 8\nAuditoría de TI | Auditoría de Tecnologías de la Información | Auditoría TI = 7\nDesarrollo de App Web | Desarrollo de Aplicaciones Web | Desarrollo de Apps Web = 7'
+            'formulacion-trabajo-titulacion': 'Computación Forense = 8\nSeguridad Informática | Seguridad de la Información = 8\nAuditoría de TI | Auditoría de Tecnologías de la Información | Auditoría TI = 7\nDesarrollo de App Web | Desarrollo de Aplicaciones Web | Desarrollo de Apps Web = 7\nGestión de Base de Datos = 0\nMinería de Datos = 0\nTecnologías de Conmutación y Enrutamiento = 0\nEscalabilidad de Redes | Escalabilidad y Redes = 0'
         };
         // Estructura por defecto: por ID o, si la materia tiene otro ID, por su nombre
         function textoBloquesDefecto(m) {
@@ -1173,7 +1193,7 @@
                 if (!m) return;
                 const nombres = m[1].split('|').map(x => x.trim()).filter(Boolean);
                 const cantidad = parseInt(m[2], 10);
-                if (nombres.length && cantidad > 0) bloques.push({ nombre: nombres[0], alias: nombres.slice(1), cantidad });
+                if (nombres.length && cantidad >= 0) bloques.push({ nombre: nombres[0], alias: nombres.slice(1), cantidad });
             });
             return bloques;
         }
@@ -1266,7 +1286,9 @@
                     });
                     return;
                 }
-                document.getElementById('admin-name').innerText = user.displayName.toUpperCase();
+                document.getElementById('admin-name').innerText = (user.displayName || user.email).toUpperCase();
+                document.getElementById('admin-email').innerText = user.email;
+                document.getElementById('admin-iniciales').innerText = (user.displayName || user.email).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
                 refrescarMaterias();
             } else {
                 window.location.href = 'index.html';
@@ -1303,6 +1325,7 @@
                     if (i >= 0) conteo[i]++; else if (normClave(p.origen)) otras++; else sin++;
                 });
                 bl.forEach((b, i) => {
+                    if (b.cantidad === 0) { html += chip(`${b.nombre} (solo estudio)`, conteo[i], '', '#5f6368', '#f1f3f4'); return; }
                     const falta = conteo[i] < b.cantidad;
                     html += chip(`${b.nombre} (examen: ${b.cantidad})`, conteo[i], '', falta ? '#b06000' : '#188038', falta ? '#fef3e0' : '#e6f4ea');
                 });
@@ -2476,7 +2499,7 @@
             ];
             if (bloquesPl) {
                 filasMaterias.push([], ['Valores válidos de la columna "origen" en esta materia', 'Preguntas por examen', 'Otros nombres aceptados']);
-                bloquesPl.forEach(b => filasMaterias.push([b.nombre, b.cantidad, (b.alias || []).join(' | ')]));
+                bloquesPl.forEach(b => filasMaterias.push([b.nombre, b.cantidad > 0 ? b.cantidad : 'solo estudio', (b.alias || []).join(' | ')]));
             }
             const wsMaterias = XLSX.utils.aoa_to_sheet(filasMaterias);
             wsMaterias['!cols'] = [{ wch: 46 }, { wch: 42 }, { wch: 40 }];
@@ -3054,6 +3077,16 @@
                 btn.innerHTML = '<i class="fas fa-eye"></i> Previsualizar';
             }
         };
+
+        // Menú de usuario: abrir / cerrar
+        (function () {
+            const menu = document.getElementById('user-menu');
+            const btn = document.getElementById('user-menu-btn');
+            const alternar = (abrir) => { menu.classList.toggle('abierto', abrir); btn.setAttribute('aria-expanded', abrir ? 'true' : 'false'); };
+            btn.onclick = (e) => { e.stopPropagation(); alternar(!menu.classList.contains('abierto')); };
+            document.addEventListener('click', (e) => { if (!menu.contains(e.target)) alternar(false); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') alternar(false); });
+        })();
 
         document.getElementById('btn-admin-logout').onclick = () => {
             Swal.fire({
