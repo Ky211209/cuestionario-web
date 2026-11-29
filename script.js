@@ -541,13 +541,6 @@ onAuthStateChanged(auth, async (user) => {
         if (welcomeSub) welcomeSub.textContent = `${userEmail} · ${maxDispFinal} dispositivo${maxDispFinal !== 1 ? 's' : ''}`;
         actualizarAvatarUsuario(user.photoURL, currentUserName || userEmail);
 
-        if (esAdminUser) {
-            adminLinkContainer.classList.remove('hidden');
-            adminLinkContainer.style.display = 'block';
-        } else {
-            adminLinkContainer.classList.add('hidden');
-            adminLinkContainer.style.display = 'none';
-        }
 
         cargarMaterias();
     } else {
