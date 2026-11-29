@@ -102,6 +102,12 @@
                         </button>
                     </div>
 
+                    <!-- ESTRUCTURA DEL EXAMEN: solo en materias con bloques (ej. Formulación), modo Examen -->
+                    <div id="bloques-container" class="launch-field" style="display: none;">
+                        <label>Estructura del examen</label>
+                        <ul id="bloques-lista" class="bloques-lista"></ul>
+                    </div>
+
                     <!-- TIEMPO: Examen → 20/30/60 min | Estudio → 20/30/60 min + Sin límite -->
                     <div id="tiempo-container" class="launch-field">
                         <label for="tiempo-select">Tiempo límite</label>
@@ -112,6 +118,12 @@
                             <!-- Esta opción solo se muestra en modo Estudio -->
                             <option id="opcion-sin-limite" value="0" style="display:none;">Sin límite de tiempo</option>
                         </select>
+                    </div>
+
+                    <!-- MATERIA: solo en modo Estudio de materias con bloques -->
+                    <div id="materia-estudio-container" class="launch-field" style="display: none;">
+                        <label for="materia-estudio-select">Materia</label>
+                        <select id="materia-estudio-select"></select>
                     </div>
 
                     <!-- CANTIDAD: solo visible en modo Estudio -->
@@ -142,12 +154,24 @@
 
     <div class="container hidden" id="quiz-screen">
         <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 15px;">
+            <button type="button" id="btn-marcar" class="btn-marcar hidden" style="margin-right: auto;"><i class="far fa-flag"></i> <span>Marcar pregunta</span></button>
             <span id="timer-label" style="font-size: 0.85rem; color: #888; display: none;"></span>
             <div id="timer-display" style="font-weight: bold; color: #d93025; font-size: 1.1rem;">00:00</div>
         </div>
         <div id="question-text" style="font-weight: bold; text-align: left; margin-bottom: 20px; font-size: 1.1rem;"></div>
         <div id="options-container"></div>
     </div>
+
+    <!-- Navegación por el cuestionario (se muestra solo durante un examen o estudio) -->
+    <aside id="quiz-nav" class="hidden" aria-label="Navegación por el cuestionario">
+        <button type="button" id="quiz-nav-toggle" class="quiz-nav-toggle" aria-label="Ocultar navegación" title="Ocultar / mostrar navegación"><i class="fas fa-xmark"></i></button>
+        <div id="quiz-nav-panel" class="quiz-nav-panel">
+            <h4>Navegación por el cuestionario</h4>
+            <div id="quiz-nav-body" class="quiz-nav-body"></div>
+            <div class="quiz-nav-leyenda"><span><i class="ley ley-resp"></i>Respondida</span><span><i class="ley ley-sin"></i>Sin responder</span><span class="ley-marc"><i class="fas fa-flag"></i> Marcada</span></div>
+            <button type="button" id="quiz-nav-finish" class="quiz-nav-finish hidden">Terminar intento…</button>
+        </div>
+    </aside>
 
     <!-- Aviso de nueva versión (solo aparece si hay una actualización mientras se resuelve un examen o estudio) -->
     <div id="update-banner" class="hidden">

@@ -650,6 +650,7 @@
 
             <!-- STATS -->
             <div class="stats-banner" id="crud-stats" style="display:none;"></div>
+            <div id="crud-origenes" style="display:none; margin:8px 0 12px; font-size:0.85rem;"></div>
 
             <!-- TABLA -->
             <div id="tabla-preguntas-wrap">
@@ -724,6 +725,12 @@
                             <p style="font-size:0.75rem; color:#888; margin-top:4px;">Se recorta automáticamente en formato horizontal 16:9 y se comprime. Use imágenes horizontales; el cambio se ve en el simulador al guardar.</p>
                         </div>
                     </div>
+                </div>
+
+                <div style="margin-bottom:12px;">
+                    <label for="mat-bloques" style="font-size:0.82rem; font-weight:700; color:#5f6368; display:block; margin-bottom:6px;">Estructura del examen por materias <span style="font-weight:400;">(opcional)</span></label>
+                    <textarea id="mat-bloques" rows="5" placeholder="Computación Forense = 8&#10;Seguridad Informática = 8&#10;Auditoría de TI = 7&#10;Desarrollo de App Web | Desarrollo de Aplicaciones Web = 7" style="width:100%; padding:10px; border-radius:5px; border:1px solid #ddd; font-family:inherit; font-size:0.85rem;"></textarea>
+                    <p style="font-size:0.75rem; color:#888; margin-top:4px;">Una línea por materia: <strong>Nombre = cantidad</strong>. Para aceptar otros nombres de la etiqueta <em>origen</em> sepárelos con <strong>|</strong> (ej. Desarrollo de App Web | Desarrollo de Aplicaciones Web = 7). En modo Examen se sortean esas preguntas al azar de cada materia, en ese orden. Déjelo vacío si la materia no usa esta estructura.</p>
                 </div>
 
                 <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; cursor:pointer; margin-bottom:8px;">
@@ -1142,6 +1149,39 @@
         ];
         const idsRespaldo = new Set(MATERIAS_RESPALDO.map(m => m.id));
 
+        // ── ESTRUCTURA DE EXAMEN POR MATERIAS (misma lógica que el simulador) ──
+        const BLOQUES_DEFECTO_TEXTO = {
+            'formulacion-trabajo-titulacion': 'Computación Forense = 8\nSeguridad Informática | Seguridad de la Información = 8\nAuditoría de TI | Auditoría de Tecnologías de la Información | Auditoría TI = 7\nDesarrollo de App Web | Desarrollo de Aplicaciones Web | Desarrollo de Apps Web = 7'
+        };
+        function normClave(t) {
+            return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+        function parsearBloques(texto) {
+            const bloques = [];
+            String(texto || '').split(/\r?\n/).forEach(linea => {
+                const m = linea.match(/^\s*(.+?)\s*=\s*(\d+)\s*$/);
+                if (!m) return;
+                const nombres = m[1].split('|').map(x => x.trim()).filter(Boolean);
+                const cantidad = parseInt(m[2], 10);
+                if (nombres.length && cantidad > 0) bloques.push({ nombre: nombres[0], alias: nombres.slice(1), cantidad });
+            });
+            return bloques;
+        }
+        function bloquesDeMateria(materiaId) {
+            const m = materias.find(x => x.id === materiaId);
+            const texto = (m && typeof m.examen_bloques === 'string' && m.examen_bloques.trim()) ? m.examen_bloques : BLOQUES_DEFECTO_TEXTO[materiaId];
+            const b = parsearBloques(texto);
+            return b.length ? b : null;
+        }
+        function indiceBloqueOrigen(origen, bloques) {
+            const o = normClave(origen);
+            if (!o) return -1;
+            const claves = bloques.map(b => [b.nombre, ...(b.alias || [])].map(normClave).filter(Boolean));
+            let i = claves.findIndex(c => c.includes(o));
+            if (i < 0) i = claves.findIndex(c => c.some(x => x.length >= 5 && (o.includes(x) || x.includes(o))));
+            return i;
+        }
+
         // "materias" contiene TODAS las materias (activas e inactivas) para que el administrador
         // pueda cargar preguntas de una materia nueva antes de activarla para los alumnos.
         let materias = MATERIAS_RESPALDO.map(m => ({ ...m }));
@@ -1239,6 +1279,39 @@
             return materias.find(m => m.id === id)?.nombre || id;
         }
 
+        // Resumen de preguntas por materia de origen (útil para ver si el examen por bloques tendrá suficientes)
+        function renderResumenOrigenes(materiaId) {
+            const el = document.getElementById('crud-origenes');
+            const bl = bloquesDeMateria(materiaId);
+            const chip = (texto, n, extra = '', color = '#1a56c4', fondo = '#e8f0fe') =>
+                `<span style="display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:14px;background:${fondo};color:${color};font-weight:600;" ${extra}>${escapeHtml(texto)}: ${n}</span>`;
+            let html = '';
+            if (bl) {
+                const conteo = bl.map(() => 0); let otras = 0, sin = 0;
+                todasLasPreguntas.forEach(p => {
+                    const i = indiceBloqueOrigen(p.origen, bl);
+                    if (i >= 0) conteo[i]++; else if (normClave(p.origen)) otras++; else sin++;
+                });
+                bl.forEach((b, i) => {
+                    const falta = conteo[i] < b.cantidad;
+                    html += chip(`${b.nombre} (examen: ${b.cantidad})`, conteo[i], '', falta ? '#b06000' : '#188038', falta ? '#fef3e0' : '#e6f4ea');
+                });
+                if (otras) html += chip('Otras materias', otras, 'title="Preguntas con otro origen: solo salen en Estudio"', '#5f6368', '#f1f3f4');
+                if (sin) html += chip('Sin etiqueta de origen', sin, 'title="No entran a ninguna materia del examen"', '#c5221f', '#fdeceb');
+                html = `<strong style="display:block;margin-bottom:6px;color:#5f6368;">Preguntas por materia del examen</strong>` + html;
+            } else {
+                const conteo = {}; let sin = 0;
+                todasLasPreguntas.forEach(p => { const o = (p.origen || '').trim(); if (o) conteo[o] = (conteo[o] || 0) + 1; else sin++; });
+                const claves = Object.keys(conteo);
+                if (claves.length) {
+                    html = `<strong style="display:block;margin-bottom:6px;color:#5f6368;">Preguntas por materia de origen</strong>` +
+                        claves.sort().map(k => chip(k, conteo[k])).join('') + (sin ? chip('Sin etiqueta', sin, '', '#5f6368', '#f1f3f4') : '');
+                }
+            }
+            el.innerHTML = html;
+            el.style.display = html ? 'block' : 'none';
+        }
+
         // ── CARGAR PREGUNTAS ────────────────────────────────────────────
         document.getElementById('btn-cargar-preguntas').onclick = cargarPreguntas;
 
@@ -1258,6 +1331,7 @@
             try {
                 const snap = await getDocs(collection(db, `bancos_preguntas/${materiaId}/preguntas`));
                 todasLasPreguntas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderResumenOrigenes(materiaId);
                 renderTablaPreguntas();
             } catch (e) {
                 console.error(e);
@@ -1854,6 +1928,7 @@
         const matIdEdicion = document.getElementById('mat-id-edicion');
         const matSemestre = document.getElementById('mat-semestre');
         const matCodigo = document.getElementById('mat-codigo');
+        const matBloques = document.getElementById('mat-bloques');
         const matPortadaArchivo = document.getElementById('mat-portada-archivo');
         const matPortadaPreview = document.getElementById('mat-portada-preview');
         const btnQuitarPortada = document.getElementById('btn-quitar-portada');
@@ -1961,6 +2036,7 @@
             matActiva.checked = true;
             matSemestre.value = '';
             matCodigo.value = '';
+            matBloques.value = '';
             portadaNueva = null; quitarPortada = false; matPortadaArchivo.value = '';
             matRegenerarId.checked = false;
             matRegenerarFila.classList.add('hidden');
@@ -2049,10 +2125,16 @@
                 return Swal.fire('Atención', 'Ya existe otra materia con ese nombre.', 'warning');
             }
             const original = materias.find(m => m.id === idEdicion);
+            const textoBloques = matBloques.value.trim();
+            if (textoBloques) {
+                const malas = textoBloques.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^.+?\s*=\s*\d+$/.test(l));
+                if (malas.length) return Swal.fire('Atención', `Estas líneas de la estructura del examen no tienen el formato "Nombre = cantidad":<br><code>${escapeHtml(malas.join(' · '))}</code>`, 'warning');
+            }
             const datos = {
                 nombre, icono: matIcono.value, color: matColor.value, activa: matActiva.checked,
                 semestre: matSemestre.value ? Number(matSemestre.value) : null,
                 codigo: matCodigo.value.trim(),
+                examen_bloques: textoBloques,
                 eliminada: false        // si el ID pertenecía a una materia eliminada de la malla, la vuelve a habilitar
             };
             if (cambiaId) datos.creada = (original && original.creada) || Date.now();
@@ -2120,6 +2202,7 @@
             matActiva.checked = m.activa !== false;
             matSemestre.value = m.semestre ? String(m.semestre) : '';
             matCodigo.value = m.codigo || '';
+            matBloques.value = (typeof m.examen_bloques === 'string' && m.examen_bloques.trim()) ? m.examen_bloques : (BLOQUES_DEFECTO_TEXTO[m.id] || '');
             portadaNueva = null; quitarPortada = false;
             matRegenerarId.checked = false;
             matRegenerarFila.classList.toggle('hidden', idsRespaldo.has(m.id));   // los ID de la malla son fijos
@@ -2294,15 +2377,21 @@
         document.getElementById('btn-descargar-plantilla').onclick = () => {
             const materiaId = document.getElementById('plantilla-materia').value;
             const idEjemplo = materiaId || 'id-de-la-materia';
+            const bloquesPl = materiaId ? bloquesDeMateria(materiaId) : null;   // materia con estructura de examen
             const filas = [
                 ['materia_id', 'texto', 'opcion_0', 'opcion_1', 'opcion_2', 'opcion_3', 'respuesta', 'explicacion', 'imagen_url', 'origen'],
                 [idEjemplo, '[EJEMPLO - borre esta fila] ¿Cuál es la capital de Ecuador?', 'Guayaquil', 'Quito', 'Cuenca', 'Loja', 1,
-                    'Quito es la capital y sede del gobierno nacional.', '', 'Geografía'],
+                    'Quito es la capital y sede del gobierno nacional.', '', bloquesPl ? bloquesPl[0].nombre : 'Geografía'],
                 [idEjemplo, '[EJEMPLO - borre esta fila] Seleccione los lenguajes de programación:', 'Python', 'HTML', 'JavaScript', 'Word', '0;2',
                     'Python y JavaScript son lenguajes de programación; HTML es un lenguaje de marcado.', '', '']
             ];
             // Con una materia elegida: 200 filas con materia_id ya rellenado (las filas sin datos se ignoran al importar)
-            if (materiaId) {
+            if (materiaId && bloquesPl) {
+                // Materia con bloques: 50 filas por materia, con la columna "origen" ya rellenada
+                bloquesPl.forEach(b => {
+                    for (let i = 0; i < 50; i++) filas.push([materiaId, null, null, null, null, null, null, null, null, b.nombre]);
+                });
+            } else if (materiaId) {
                 for (let i = 0; i < 200; i++) filas.push([materiaId, null, null, null, null, null, null, null, null, null]);
             }
             const wsPreguntas = XLSX.utils.aoa_to_sheet(filas);
@@ -2319,17 +2408,24 @@
                 ['    Selección múltiple: varios números separados por punto y coma, por ejemplo 0;2. No use coma: Excel puede convertir 0,2 en un decimal.'],
                 ['6. explicacion (opcional): por qué la respuesta es correcta.'],
                 ['7. imagen_url (opcional): enlace público de una imagen que se muestra sobre el enunciado.'],
-                ['8. origen (opcional): materia de donde viene la pregunta (ej. Minería de Datos). Se muestra como etiqueta en el banco de preguntas. Si queda vacío, no se asigna etiqueta.'],
+                [bloquesPl
+                    ? '8. origen (OBLIGATORIO en esta materia): la materia a la que pertenece la pregunta. Ya viene rellenado en bloques de 50 filas; si agrega más filas, copie el nombre exacto (ver hoja "Materias"). El examen sortea las preguntas según este valor.'
+                    : '8. origen (opcional): materia de donde viene la pregunta (ej. Minería de Datos). Se muestra como etiqueta en el banco de preguntas. Si queda vacío, no se asigna etiqueta.'],
                 ['9. Si en la misma materia ya existe una pregunta con el mismo texto, se actualizan sus opciones, respuesta y explicación (se conserva su etiqueta de origen si no escribe otra).'],
                 ['10. No cambie los nombres de las columnas ni el orden de las hojas: "Preguntas" debe ser la primera.']
             ]);
             wsInstrucciones['!cols'] = [{ wch: 150 }];
 
-            const wsMaterias = XLSX.utils.aoa_to_sheet([
+            const filasMaterias = [
                 ['materia_id', 'Nombre de la materia', 'Estado'],
                 ...materias.map(m => [m.id, m.nombre, m.activa === false ? 'Inactiva' : 'Activa'])
-            ]);
-            wsMaterias['!cols'] = [{ wch: 28 }, { wch: 42 }, { wch: 12 }];
+            ];
+            if (bloquesPl) {
+                filasMaterias.push([], ['Valores válidos de la columna "origen" en esta materia', 'Preguntas por examen', 'Otros nombres aceptados']);
+                bloquesPl.forEach(b => filasMaterias.push([b.nombre, b.cantidad, (b.alias || []).join(' | ')]));
+            }
+            const wsMaterias = XLSX.utils.aoa_to_sheet(filasMaterias);
+            wsMaterias['!cols'] = [{ wch: 46 }, { wch: 42 }, { wch: 40 }];
 
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, wsPreguntas, 'Preguntas');
@@ -2367,6 +2463,23 @@
                 }
                 const id = String(fila.materia_id).trim();
                 if (!idsValidos.has(id)) desconocidos.add(id);
+            }
+            // Materias con estructura de examen: "origen" obligatorio y debe coincidir con una de sus materias
+            const malOrigen = [];
+            const cacheBloques = {};
+            for (let i = 0; i < data.length; i++) {
+                const fila = data[i];
+                const id = String(fila.materia_id).trim();
+                if (!(id in cacheBloques)) cacheBloques[id] = idsValidos.has(id) ? bloquesDeMateria(id) : null;
+                const bl = cacheBloques[id];
+                if (!bl) continue;
+                const idx = indiceBloqueOrigen(fila.origen, bl);
+                if (idx < 0) malOrigen.push(`fila ${fila.__fila || (i + 2)}${celdaVacia(fila.origen) ? ' (vacío)' : ' ("' + String(fila.origen).trim() + '")'}`);
+                else fila.origen = bl[idx].nombre;   // se guarda con el nombre oficial de la materia
+            }
+            if (malOrigen.length > 0) {
+                const validos = [...new Set(Object.values(cacheBloques).filter(Boolean).flat().map(b => b.nombre))].join(', ');
+                return { valido: false, mensaje: `La columna "origen" falta o no coincide con las materias del examen en: ${malOrigen.slice(0, 10).join('; ')}${malOrigen.length > 10 ? ` y ${malOrigen.length - 10} más` : ''}. Valores válidos: ${validos}.` };
             }
             if (desconocidos.size > 0) {
                 return { valido: false, mensaje: `Estos materia_id no existen: ${[...desconocidos].join(', ')}. IDs válidos: ${materias.map(m => m.id).join(', ')}. Si es una materia nueva, créela primero en la pestaña Materias.` };

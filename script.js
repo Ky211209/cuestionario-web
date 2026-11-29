@@ -329,6 +329,91 @@ function esPreguntaMultiple(question) {
     return obtenerRespuestasCorrectas(question).length > 1;
 }
 
+// ================================================================
+// EXAMEN POR BLOQUES (materias con estructura, ej. Formulación)
+// En modo Examen se sortean N preguntas al azar de cada bloque (según la etiqueta "origen" de la
+// pregunta) y se presentan en el orden de los bloques. Las demás materias no se ven afectadas.
+// La estructura se puede cambiar desde el Panel Administrativo (Materias → "Estructura del examen").
+// ================================================================
+const BLOQUES_EXAMEN_DEFECTO = {
+    'formulacion-trabajo-titulacion': [
+        { nombre: 'Computación Forense', alias: [], cantidad: 8 },
+        { nombre: 'Seguridad Informática', alias: ['Seguridad de la Información'], cantidad: 8 },
+        { nombre: 'Auditoría de TI', alias: ['Auditoría de Tecnologías de la Información', 'Auditoría TI'], cantidad: 7 },
+        { nombre: 'Desarrollo de App Web', alias: ['Desarrollo de Aplicaciones Web', 'Desarrollo de Apps Web'], cantidad: 7 }
+    ]
+};
+let bloquesExamenActivos = null;   // estructura de la materia en curso (null = materia normal)
+let navAgrupado = false;           // true si el orden de las preguntas va agrupado por bloque
+let marcadas = new Set();          // preguntas marcadas para revisar
+let maxVisitado = 0;               // índice más alto visitado (el navegador solo muestra hasta ahí)
+let sinGuardarAvance = false;      // estudio filtrado por materia: no toca el avance guardado
+
+function normalizarClaveBloque(t) {
+    return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// Texto de configuración: una línea por bloque → "Nombre | alias | alias = cantidad"
+function parsearBloquesTexto(texto) {
+    const bloques = [];
+    String(texto || '').split(/\r?\n/).forEach(linea => {
+        const m = linea.match(/^\s*(.+?)\s*=\s*(\d+)\s*$/);
+        if (!m) return;
+        const nombres = m[1].split('|').map(x => x.trim()).filter(Boolean);
+        const cantidad = parseInt(m[2], 10);
+        if (nombres.length && cantidad > 0) bloques.push({ nombre: nombres[0], alias: nombres.slice(1), cantidad });
+    });
+    return bloques;
+}
+
+function obtenerBloquesMateria(materia) {
+    if (!materia) return null;
+    if (typeof materia.examen_bloques === 'string' && materia.examen_bloques.trim()) {
+        const b = parsearBloquesTexto(materia.examen_bloques);
+        if (b.length) return b;
+    }
+    return BLOQUES_EXAMEN_DEFECTO[materia.id] || null;
+}
+
+// Devuelve el índice del bloque al que pertenece la pregunta (según su "origen"), o -1
+function indiceBloque(pregunta, bloques) {
+    const o = normalizarClaveBloque(pregunta.origen);
+    if (!o) return -1;
+    const claves = bloques.map(b => [b.nombre, ...(b.alias || [])].map(normalizarClaveBloque).filter(Boolean));
+    let i = claves.findIndex(c => c.includes(o));                                   // coincidencia exacta
+    if (i < 0) i = claves.findIndex(c => c.some(x => x.length >= 5 && (o.includes(x) || x.includes(o))));  // parcial
+    return i;
+}
+
+function barajar(lista) {
+    const a = lista.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+}
+
+// Reparte las preguntas en sus bloques; las que no coinciden con ninguno quedan en "otras"
+function agruparPorBloques(preguntas, bloques) {
+    const porBloque = bloques.map(() => []);
+    const otras = [];
+    preguntas.forEach(q => {
+        const i = indiceBloque(q, bloques);
+        if (i >= 0) { q._bloque = bloques[i].nombre; porBloque[i].push(q); }
+        else { q._bloque = 'Otras materias'; otras.push(q); }
+    });
+    return { porBloque, otras };
+}
+
+function armarExamenPorBloques(preguntas, bloques) {
+    const { porBloque } = agruparPorBloques(preguntas, bloques);
+    const resultado = [], faltantes = [];
+    bloques.forEach((b, i) => {
+        const elegidas = barajar(porBloque[i]).slice(0, b.cantidad);
+        if (elegidas.length < b.cantidad) faltantes.push({ nombre: b.nombre, hay: elegidas.length, necesita: b.cantidad });
+        resultado.push(...elegidas);
+    });
+    return { preguntas: resultado, faltantes };
+}
+
 // Evalúa una respuesta del usuario (número o arreglo) contra la(s) correcta(s).
 // Para selección múltiple aplica crédito parcial: (aciertos - errores) / total de correctas, mínimo 0.
 function evaluarRespuesta(question, respuestaUsuario) {
@@ -755,12 +840,34 @@ function panelMateriaAbierto() {
     return !document.getElementById('launch-panel').classList.contains('hidden');
 }
 
+let bloquesPanel = null;   // estructura de la materia mostrada en el panel de inicio
+
 function establecerModoPanel(modo) {
     const modeSelect = document.getElementById('mode-select');
     modeSelect.value = modo;
     if (modeSelect.onchange) modeSelect.onchange();
     document.querySelectorAll('#launch-panel .mode-card').forEach(b => b.classList.toggle('active', b.dataset.mode === modo));
     document.getElementById('btn-start').textContent = modo === 'study' ? 'Iniciar estudio' : 'Iniciar examen';
+    actualizarPanelBloques(modo);
+}
+
+// Muestra u oculta lo propio de las materias con bloques (estructura en Examen, selector de materia en Estudio)
+function actualizarPanelBloques(modo) {
+    const textoExamen = document.querySelector('#launch-panel .mode-card[data-mode="exam"] span');
+    const contEstructura = document.getElementById('bloques-container');
+    const contMateria = document.getElementById('materia-estudio-container');
+    if (!bloquesPanel) {
+        if (textoExamen) textoExamen.textContent = '20 preguntas al azar con tiempo límite';
+        contEstructura.style.display = 'none';
+        contMateria.style.display = 'none';
+        return;
+    }
+    const total = bloquesPanel.reduce((t, b) => t + b.cantidad, 0);
+    if (textoExamen) textoExamen.textContent = `${total} preguntas por materias, en el orden del examen`;
+    document.getElementById('bloques-lista').innerHTML = bloquesPanel.map((b, i) =>
+        `<li><span>${i + 1}. ${escHtml(b.nombre)}</span><b>${b.cantidad} pregunta${b.cantidad !== 1 ? 's' : ''}</b></li>`).join('');
+    contEstructura.style.display = modo === 'study' ? 'none' : 'block';
+    contMateria.style.display = modo === 'study' ? 'block' : 'none';
 }
 
 function abrirPanelMateria(id) {
@@ -768,8 +875,12 @@ function abrirPanelMateria(id) {
     if (!m) return;
     const d = datosTarjeta[id] || {};
     document.getElementById('subject-select').value = id;
-    document.getElementById('tiempo-select').value = '20';
+    bloquesPanel = obtenerBloquesMateria(m);
+    document.getElementById('tiempo-select').value = bloquesPanel ? '60' : '20';
     document.getElementById('cantidad-select').value = '20';
+    document.getElementById('materia-estudio-select').innerHTML = bloquesPanel
+        ? '<option value="">Todas las materias</option>' + bloquesPanel.map((b, i) => `<option value="${i}">${escHtml(b.nombre)}</option>`).join('')
+        : '';
     establecerModoPanel('exam');
 
     const tarjeta = document.getElementById('launch-card');
@@ -913,23 +1024,71 @@ document.getElementById('btn-start').onclick = async () => {
         }
 
         questions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        questions = questions.sort(() => Math.random() - 0.5);
 
-        if (currentMode === "exam") {
-            questions = questions.slice(0, 20);
+        // Estado del navegador y de los bloques para este intento
+        marcadas = new Set(); maxVisitado = 0; sinGuardarAvance = false; navAgrupado = false;
+        const bloques = obtenerBloquesMateria(materiasMenu.find(x => x.id === currentMateria));
+        bloquesExamenActivos = bloques;
+        const cantidadSelect = document.getElementById('cantidad-select');
+        const cantidadElegida = cantidadSelect ? cantidadSelect.value : '20';
+
+        if (bloques && currentMode === "exam") {
+            // Examen por bloques: N preguntas al azar de cada materia, en el orden de los bloques
+            const r = armarExamenPorBloques(questions, bloques);
+            if (r.preguntas.length === 0) {
+                Swal.fire({ icon: 'info', title: 'Aviso', html: 'Ninguna pregunta de esta materia tiene la etiqueta de materia (columna <strong>origen</strong>) que pide el examen. Revise el Panel Administrativo.', confirmButtonColor: '#1a73e8' });
+                bloquesExamenActivos = null;
+                return;
+            }
+            if (r.faltantes.length) {
+                const lista = r.faltantes.map(f => `<li><strong>${escHtml(f.nombre)}</strong>: hay ${f.hay} de ${f.necesita}</li>`).join('');
+                const conf = await Swal.fire({
+                    icon: 'warning', title: 'Faltan preguntas',
+                    html: `<p style="margin-bottom:8px;">Algunas materias no tienen suficientes preguntas:</p><ul style="text-align:left;display:inline-block;">${lista}</ul><p style="margin-top:8px;">¿Iniciar el examen con las que hay?</p>`,
+                    showCancelButton: true, confirmButtonText: 'Sí, iniciar', cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8'
+                });
+                if (!conf.isConfirmed) { bloquesExamenActivos = null; return; }
+            }
+            questions = r.preguntas;
+        } else if (bloques && currentMode === "study") {
+            // Estudio de una materia con bloques: todas, o solo la materia elegida
+            const sel = document.getElementById('materia-estudio-select').value;
+            const grupos = agruparPorBloques(questions, bloques);
+            if (sel !== '') {
+                questions = barajar(grupos.porBloque[parseInt(sel, 10)] || []);
+                sinGuardarAvance = true;   // no mezclar este avance con el de toda la materia
+                if (questions.length === 0) {
+                    Swal.fire({ icon: 'info', title: 'Aviso', text: 'Esa materia aún no tiene preguntas cargadas.', confirmButtonColor: '#1a73e8' });
+                    bloquesExamenActivos = null;
+                    return;
+                }
+                if (cantidadElegida !== 'todas') questions = questions.slice(0, 20);
+            } else if (cantidadElegida === 'todas') {
+                // Todas las preguntas, organizadas por materia (al azar dentro de cada una)
+                questions = [...grupos.porBloque.flatMap(g => barajar(g)), ...barajar(grupos.otras)];
+                navAgrupado = true;
+            } else {
+                questions = barajar(questions).slice(0, 20);
+            }
         } else {
-            const cantidadSelect = document.getElementById('cantidad-select');
-            const cantidadElegida = cantidadSelect ? cantidadSelect.value : '20';
-            if (cantidadElegida !== 'todas') questions = questions.slice(0, 20);
+            // Materias normales: comportamiento original
+            questions = questions.sort(() => Math.random() - 0.5);
+            if (currentMode === "exam") {
+                questions = questions.slice(0, 20);
+            } else {
+                if (cantidadElegida !== 'todas') questions = questions.slice(0, 20);
+            }
         }
         selectedAnswers = new Array(questions.length).fill(null);
 
         if (currentMode === "study") {
             let savedIndex = 0;
-            try {
-                const pd = await getDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`));
-                if (pd.exists()) savedIndex = pd.data().indice || 0;
-            } catch(e) {}
+            if (!sinGuardarAvance) {
+                try {
+                    const pd = await getDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`));
+                    if (pd.exists()) savedIndex = pd.data().indice || 0;
+                } catch(e) {}
+            }
             if (savedIndex > 0) {
                 const result = await Swal.fire({
                     title: 'Avance Detectado',
@@ -1062,6 +1221,9 @@ document.addEventListener('keydown', (e) => {
 // 4. RENDERIZAR PREGUNTA
 function renderQuestion() {
     if (currentIndex >= questions.length) { finalizarExamen(); return; }
+
+    if (currentIndex > maxVisitado) maxVisitado = currentIndex;
+    actualizarNavegador();
 
     const question = questions[currentIndex];
     const questionText = document.getElementById('question-text');
@@ -1274,6 +1436,7 @@ function confirmarRespuestaMultipleEstudio() {
     } else {
         optionsContainer.appendChild(feedbackBox);
     }
+    actualizarNavegador();
 }
 
 // 5. SELECCIONAR RESPUESTA
@@ -1327,6 +1490,7 @@ function selectAnswer(optionIndex) {
         buttons[optionIndex].classList.add('selected');
         selectedAnswers[currentIndex] = optionIndex;
     }
+    actualizarNavegador();
 }
 
 // 6. FINALIZAR EXAMEN
@@ -1347,6 +1511,7 @@ function finalizarExamen() {
         });
 
         const porcentaje = ((puntajeTotal / questions.length) * 100).toFixed(1);
+        const resumenBloques = htmlResumenBloques();
 
         let tiempoTexto;
         if (tiempoLimiteSegundos > 0) {
@@ -1363,7 +1528,7 @@ function finalizarExamen() {
                 <strong>Preguntas totalmente correctas:</strong> ${correctas} / ${questions.length}<br>
                 <strong>Calificación (con crédito parcial):</strong> ${porcentaje}%<br>
                 <strong>Tiempo:</strong> ${tiempoTexto}
-            </p>`,
+            </p>${resumenBloques}`,
             confirmButtonColor: '#1a73e8',
             confirmButtonText: 'Ver Resultados Detallados'
         }).then(() => mostrarResultadosDetallados(correctas));
@@ -1373,7 +1538,7 @@ function finalizarExamen() {
             text: 'Has terminado todas las preguntas de estudio.',
             confirmButtonColor: '#1a73e8'
         }).then(async () => {
-            try { await setDoc(doc(db, 'progreso_estudio', `${currentUserEmail}_${currentMateria}`), { indice: 0, actualizado: serverTimestamp() }); } catch(e) {}
+            if (!sinGuardarAvance) { try { await setDoc(doc(db, 'progreso_estudio', `${currentUserEmail}_${currentMateria}`), { indice: 0, actualizado: serverTimestamp() }); } catch(e) {} }
             volverAlMenu();
         });
     }
@@ -1383,6 +1548,7 @@ function finalizarExamen() {
 function mostrarResultadosDetallados(correctas) {
     const container = document.getElementById('quiz-screen');
     enPantallaResultados = true;
+    actualizarNavegador();   // oculta el panel de navegación
     container.innerHTML = `
         <div style="text-align:left;"><button onclick="volverAlMenu()" class="btn-back-menu"><i class="fas fa-home"></i> Volver al Menú</button></div>
         <h2 style="color:#1a73e8;margin-bottom:20px;">Resultados Detallados</h2>
@@ -1391,6 +1557,7 @@ function mostrarResultadosDetallados(correctas) {
                 ${((correctas / questions.length) * 100).toFixed(1)}%
             </div>
             <p style="color:#666;">Correctas: ${correctas} / ${questions.length}</p>
+            ${htmlResumenBloques()}
         </div>
         <div id="detailed-results"></div>
         <button onclick="volverAlMenu()" class="btn-primary" style="margin-top:20px;">Volver al Menú</button>
@@ -1407,6 +1574,7 @@ function mostrarResultadosDetallados(correctas) {
             margin-bottom:15px;text-align:left;border-left:4px solid ${isCorrect ? '#155eef' : '#ea4335'};
         `;
         resultCard.innerHTML = `
+            ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
             <p style="font-weight:bold;margin-bottom:8px;">${idx + 1}. ${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
             <p style="${isCorrect ? 'color:rgba(255,255,255,0.85);' : 'color:#666;'}font-size:0.9rem;">
                 Tu respuesta: <strong>${formatearRespuestaLegible(userAnswer)}</strong><br>
@@ -1416,6 +1584,138 @@ function mostrarResultadosDetallados(correctas) {
         resultsDiv.appendChild(resultCard);
     });
 }
+
+// ================================================================
+// NAVEGACIÓN POR EL CUESTIONARIO (panel lateral minimizable)
+// Examen por bloques: se ven todos los números, agrupados por materia.
+// Resto de materias: solo los números de las preguntas ya recorridas.
+// ================================================================
+const CLAVE_NAV_MIN = 'qz_nav_min';
+
+function preguntaRespondida(i) {
+    const r = selectedAnswers[i];
+    return !(r === null || r === undefined || (Array.isArray(r) && r.length === 0));
+}
+
+function htmlResumenBloques() {
+    if (!bloquesExamenActivos || currentMode !== 'exam') return '';
+    const filas = [];
+    bloquesExamenActivos.forEach(b => {
+        let total = 0, ok = 0;
+        questions.forEach((q, i) => {
+            if (q._bloque !== b.nombre) return;
+            total++;
+            if (preguntaRespondida(i) && evaluarRespuesta(q, selectedAnswers[i]).esCorrectaExacta) ok++;
+        });
+        if (total) filas.push(`<div><span>${escHtml(b.nombre)}</span><strong>${ok} / ${total}</strong></div>`);
+    });
+    return filas.length ? `<div class="res-bloques"><strong>Por materia</strong>${filas.join('')}</div>` : '';
+}
+
+function actualizarNavegador() {
+    const nav = document.getElementById('quiz-nav');
+    if (!nav) return;
+    if (!questions.length || enPantallaResultados) { nav.classList.add('hidden'); return; }
+    nav.classList.remove('hidden');
+
+    const estructurado = currentMode === 'exam' && !!bloquesExamenActivos;
+    const agrupar = estructurado || navAgrupado;
+    const hasta = estructurado ? questions.length - 1 : Math.min(maxVisitado, questions.length - 1);
+
+    let html = '', abierto = false, grupoActual = null;
+    for (let i = 0; i <= hasta; i++) {
+        const q = questions[i];
+        if (agrupar && q._bloque !== grupoActual) {
+            if (abierto) html += '</div>';
+            grupoActual = q._bloque;
+            let conteo = '';
+            if (estructurado) {
+                const idx = questions.map((x, k) => x._bloque === grupoActual ? k : -1).filter(k => k >= 0);
+                conteo = `<em>${idx.filter(preguntaRespondida).length}/${idx.length}</em>`;
+            }
+            html += `<div class="qn-grupo"><span>${escHtml(grupoActual || '')}</span>${conteo}</div><div class="qn-grid">`;
+            abierto = true;
+        } else if (!agrupar && i === 0) {
+            html += '<div class="qn-grid">'; abierto = true;
+        }
+        const clases = ['qn-num'];
+        if (preguntaRespondida(i)) clases.push('resp');
+        if (i === currentIndex) clases.push('actual');
+        if (marcadas.has(i)) clases.push('marcada');
+        html += `<button type="button" class="${clases.join(' ')}" data-i="${i}" aria-label="Pregunta ${i + 1}">${i + 1}</button>`;
+    }
+    if (abierto) html += '</div>';
+    document.getElementById('quiz-nav-body').innerHTML = html;
+
+    // Botón "Terminar intento…" solo en examen
+    document.getElementById('quiz-nav-finish').classList.toggle('hidden', currentMode !== 'exam');
+
+    // Botón "Marcar pregunta" (en la pantalla de la pregunta)
+    const btnMarcar = document.getElementById('btn-marcar');
+    if (btnMarcar) {
+        btnMarcar.classList.remove('hidden');
+        const m = marcadas.has(currentIndex);
+        btnMarcar.classList.toggle('activa', m);
+        btnMarcar.querySelector('i').className = m ? 'fas fa-flag' : 'far fa-flag';
+        btnMarcar.querySelector('span').textContent = m ? 'Quitar marca' : 'Marcar pregunta';
+    }
+
+    // Mantener a la vista el número actual
+    const actual = document.querySelector('#quiz-nav-body .qn-num.actual');
+    if (actual && actual.scrollIntoView) actual.scrollIntoView({ block: 'nearest' });
+}
+
+function aplicarEstadoMinimizado(min) {
+    const nav = document.getElementById('quiz-nav');
+    nav.classList.toggle('min', min);
+    const toggle = document.getElementById('quiz-nav-toggle');
+    toggle.innerHTML = min ? '<i class="fas fa-list-ul"></i>' : '<i class="fas fa-xmark"></i>';
+    toggle.setAttribute('aria-label', min ? 'Mostrar navegación' : 'Ocultar navegación');
+}
+
+(function conectarNavegador() {
+    let guardado = null;
+    try { guardado = localStorage.getItem(CLAVE_NAV_MIN); } catch (e) { /* sin almacenamiento */ }
+    aplicarEstadoMinimizado(guardado === null ? window.innerWidth < 1240 : guardado === '1');
+
+    document.getElementById('quiz-nav-toggle').onclick = () => {
+        const min = !document.getElementById('quiz-nav').classList.contains('min');
+        aplicarEstadoMinimizado(min);
+        try { localStorage.setItem(CLAVE_NAV_MIN, min ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    };
+
+    document.getElementById('quiz-nav-body').addEventListener('click', (e) => {
+        const b = e.target.closest('.qn-num');
+        if (!b) return;
+        const i = parseInt(b.dataset.i, 10);
+        if (isNaN(i) || i === currentIndex || i >= questions.length) return;
+        currentIndex = i;
+        renderQuestion();
+        guardarAvanceAutomatico();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // El botón "Marcar pregunta" vive dentro de #quiz-screen (que se reconstruye), por eso se delega
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#btn-marcar') || !questions.length) return;
+        if (marcadas.has(currentIndex)) marcadas.delete(currentIndex); else marcadas.add(currentIndex);
+        actualizarNavegador();
+    });
+
+    document.getElementById('quiz-nav-finish').onclick = () => {
+        if (currentMode !== 'exam' || !questions.length) return;
+        const sinResp = questions.filter((q, i) => !preguntaRespondida(i)).length;
+        const marc = marcadas.size;
+        const partes = [];
+        if (sinResp) partes.push(`<strong>${sinResp}</strong> pregunta${sinResp !== 1 ? 's' : ''} sin responder`);
+        if (marc) partes.push(`<strong>${marc}</strong> marcada${marc !== 1 ? 's' : ''} para revisar`);
+        Swal.fire({
+            icon: 'question', title: '¿Terminar el intento?',
+            html: partes.length ? `Tiene ${partes.join(' y ')}.` : 'Ha respondido todas las preguntas.',
+            showCancelButton: true, confirmButtonText: 'Sí, terminar', cancelButtonText: 'Seguir revisando', confirmButtonColor: '#1a73e8'
+        }).then(r => { if (r.isConfirmed) finalizarExamen(); });
+    };
+})();
 
 // 8. TIMER
 function startTimer() {
@@ -1479,7 +1779,7 @@ function stopTimer() {
 
 // 9. GUARDADO AUTOMÁTICO
 function guardarAvanceAutomatico() {
-    if (currentMode === "study" && currentUserEmail) {
+    if (currentMode === "study" && currentUserEmail && !sinGuardarAvance) {
         setDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`), {
             indice: currentIndex, materia: currentMateria, usuario: currentUserEmail, actualizado: serverTimestamp()
         }).catch(e => console.warn("No se pudo guardar progreso:", e));
@@ -1618,6 +1918,8 @@ function volverAlMenu() {
     questions = []; selectedAnswers = []; currentIndex = 0;
     currentMateria = ""; currentMode = ""; tiempoRestante = 0;
     seleccionTemporalMultiple = [];
+    bloquesExamenActivos = null; navAgrupado = false; marcadas = new Set(); maxVisitado = 0; sinGuardarAvance = false;
+    actualizarNavegador();
     if (typeof ocultarZoomImagen === 'function') ocultarZoomImagen();
 
     // Restaurar la pantalla del quiz y mostrar el menú

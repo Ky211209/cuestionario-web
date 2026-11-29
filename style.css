@@ -942,3 +942,47 @@ body.auth-mode #loading-screen.container p { color: rgba(255, 255, 255, 0.75) !i
     .auth-wrap { padding: 76px 16px 30px; }
     .auth-card { padding: 32px 24px 26px; }
 }
+
+
+/* ==========================================================
+   NAVEGACIÓN POR EL CUESTIONARIO (panel lateral minimizable)
+   Solo se agregan reglas nuevas; no se modifica ninguna existente.
+   ========================================================== */
+#quiz-nav { position: fixed; top: 76px; right: 16px; width: 270px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.quiz-nav-toggle { width: 36px; height: 36px; border-radius: 10px; border: 0; background: #222; color: #fff; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+.quiz-nav-toggle:hover { background: #000; }
+.quiz-nav-panel { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(20, 35, 59, 0.1); max-height: calc(100vh - 150px); overflow-y: auto; }
+#quiz-nav.min .quiz-nav-panel { display: none; }
+.quiz-nav-panel h4 { font-size: 0.85rem; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.qn-grupo { display: flex; justify-content: space-between; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin: 12px 0 8px; }
+.qn-grupo em { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.qn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.qn-num { position: relative; width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; border: 1.5px solid #d9dce3; background: #fff; color: #111; font-weight: 700; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; font-family: inherit; }
+.qn-num:hover { border-color: #111; }
+.qn-num.resp { background: var(--brand); border-color: var(--brand); color: #fff; }
+.qn-num.actual { background: #e9eef4; border-color: #4a5568; color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #4a5568; }
+.qn-num.resp.actual { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 3px #bcd5fb; }
+.qn-num.marcada::after { content: "\2691"; position: absolute; top: -8px; right: -5px; font-size: 0.8rem; line-height: 1; color: #ea4335; }
+.quiz-nav-leyenda { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.7rem; color: var(--muted); margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.quiz-nav-leyenda .ley { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.ley-resp { background: var(--brand); }
+.ley-sin { border: 1.5px solid #d9dce3; }
+.ley-marc { color: #ea4335; }
+.quiz-nav-finish { width: 100%; margin-top: 12px; padding: 10px; border: 0; border-radius: 10px; background: #f1f3f4; color: var(--ink); font-weight: 600; font-size: 0.85rem; cursor: pointer; font-family: inherit; }
+.quiz-nav-finish:hover { background: #e4e7ea; }
+.btn-marcar { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; background: #f1f3f4; color: var(--ink); padding: 8px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+.btn-marcar.activa { background: #fdeceb; color: #c5221f; }
+.btn-marcar.activa i { font-weight: 900; }
+
+/* Estructura del examen en el panel de inicio */
+.bloques-lista { list-style: none; margin: 0; padding: 10px 14px; background: #f6f8fd; border-radius: 12px; }
+.bloques-lista li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; color: var(--muted); padding: 3px 0; }
+.bloques-lista li b { color: var(--ink); white-space: nowrap; }
+.res-bloques { display: inline-block; text-align: left; margin-top: 8px; font-size: 0.9rem; }
+.res-bloques div { display: flex; justify-content: space-between; gap: 22px; padding: 2px 0; }
+.res-bloque-tag { display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; background: rgba(26, 115, 232, 0.12); color: #1a56c4; font-weight: 600; margin-bottom: 6px; }
+
+@media (max-width: 1240px) {
+    #quiz-nav { top: 70px; right: 10px; width: min(270px, calc(100vw - 20px)); }
+    .quiz-nav-panel { box-shadow: 0 14px 40px rgba(20, 35, 59, 0.25); }
+}
