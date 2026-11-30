@@ -1009,3 +1009,9 @@ body.auth-mode #loading-screen.container p { color: rgba(255, 255, 255, 0.75) !i
 .desp-select.desp-ok { border-color: #34a853; background: #e6f4ea; }
 .desp-select.desp-mal { border-color: #ea4335; background: #fce8e6; }
 .desp-correcta { font-size: 0.85rem; color: #34a853; font-weight: 600; }
+
+.respuesta-escrita { width: 100%; padding: 12px 14px; font-size: 1.05rem; border: 1px solid #c4c7c5;
+    border-radius: 10px; background: #fff; color: #333; box-sizing: border-box; }
+.respuesta-escrita:focus { outline: 2px solid #1a73e8; border-color: #1a73e8; }
+.respuesta-escrita.desp-ok { border-color: #34a853; background: #e6f4ea; }
+.respuesta-escrita.desp-mal { border-color: #ea4335; background: #fce8e6; }
