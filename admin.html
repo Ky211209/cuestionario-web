@@ -1058,8 +1058,23 @@
                 <img id="modal-imagen-preview" src="" style="display:none;max-width:100%;max-height:160px;border-radius:8px;margin-top:8px;border:1px solid #e0e0e0;object-fit:contain;">
             </div>
 
+            <!-- TIPO: DESPLEGABLES (opcional) -->
+            <div class="form-group" style="background:#f4f8ff;border:1px solid #d2e3fc;border-radius:10px;padding:12px;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="modal-es-desplegables" onchange="alternarModoDesplegables(this.checked)">
+                    <i class="fas fa-list-ul"></i> Pregunta con desplegables (resolver ejercicios)
+                </label>
+                <p style="font-size:0.78rem;color:#888;margin:6px 0 0;">Opcional. Cada ejercicio tendrá su propio selector con las mismas opciones; el estudiante puede elegir cualquiera y continuar.</p>
+                <div id="bloque-desplegables" style="display:none;margin-top:12px;">
+                    <label style="font-size:0.85rem;font-weight:600;">Opciones del desplegable (una por línea)</label>
+                    <textarea id="modal-desp-opciones" rows="3" placeholder="0&#10;1&#10;25"></textarea>
+                    <label style="font-size:0.85rem;font-weight:600;margin-top:10px;display:block;">Ejercicios (uno por línea: enunciado =&gt; respuesta correcta)</label>
+                    <textarea id="modal-desp-ejercicios" rows="5" placeholder="5*5 mod 25 => 0&#10;5*5 mod 24 => 1&#10;5*5 mod 50 => 25"></textarea>
+                </div>
+            </div>
+
             <!-- OPCIONES -->
-            <div class="form-group">
+            <div class="form-group" id="grupo-opciones-normales">
                 <label><i class="fas fa-list"></i> Opciones de Respuesta</label>
                 <p style="font-size:0.78rem;color:#888;margin-top:-4px;margin-bottom:8px;">Para una opción de texto normal, escribe la respuesta. Para que la opción sea una gráfica/imagen, pega la ruta (ej. <strong>imagenes/grafica_a.png</strong>) en vez de texto.</p>
                 <div class="opciones-grid">
@@ -1091,7 +1106,7 @@
             </div>
 
             <!-- RESPUESTA CORRECTA -->
-            <div class="form-group">
+            <div class="form-group" id="grupo-respuesta-normal">
                 <label><i class="fas fa-check-circle"></i> Respuesta Correcta</label>
                 <p style="font-size:0.78rem;color:#888;margin-top:-4px;margin-bottom:8px;">Marca una sola opción para preguntas de opción única, o dos o más para selección múltiple.</p>
                 <div class="respuesta-selector" id="modal-respuesta-selector">
@@ -1457,9 +1472,12 @@
                 const num = desde + i + 1;
                 const respRaw = p.respuesta;
                 const respArr = Array.isArray(respRaw) ? respRaw.map(r => parseInt(r)) : [parseInt(respRaw ?? -1)];
-                const esMultiple = respArr.length > 1;
-                const opciones = p.opciones || [];
-                const opcionesHtml = opciones.map((op, idx) => `
+                const esDesp = p.tipo === 'desplegables' && Array.isArray(p.ejercicios);
+                const esMultiple = !esDesp && respArr.length > 1;
+                const opciones = esDesp ? [] : (p.opciones || []);
+                const opcionesDesp = esDesp ? p.ejercicios.map(e => `
+                    <div class="opcion-mini correcta">${escapeHtml(e.texto)} → <strong>${escapeHtml(String((p.opciones_lista || p.opciones || [])[e.respuesta]))}</strong></div>`).join('') : '';
+                const opcionesHtml = opcionesDesp + opciones.map((op, idx) => `
                     <div class="opcion-mini ${respArr.includes(idx) ? 'correcta' : ''}">
                         ${respArr.includes(idx) ? '<i class="fas fa-check" style="font-size:0.7rem;margin-right:3px;"></i>' : ''}
                         <strong>${letras[idx]}.</strong>
@@ -1483,7 +1501,7 @@
                             <div style="display:flex; gap:10px; align-items:flex-start;">
                                 ${miniaturaHtml}
                                 <div style="min-width:0;">
-                                    <div class="pregunta-texto">${escapeHtml(p.texto || '')}${p.imagen_url ? ' <span title="Tiene imagen" style="display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,#1a73e8,#155eef);color:white;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:600;vertical-align:middle;"><i class=\'fas fa-image\'></i> IMG</span>' : ''}${esMultiple ? ' <span title="Selección múltiple" style="display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,#34a853,#128a4f);color:white;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:600;vertical-align:middle;"><i class=\'fas fa-check-double\'></i> MÚLTIPLE</span>' : ''}</div>
+                                    <div class="pregunta-texto">${escapeHtml(p.texto || '')}${p.imagen_url ? ' <span title="Tiene imagen" style="display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,#1a73e8,#155eef);color:white;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:600;vertical-align:middle;"><i class=\'fas fa-image\'></i> IMG</span>' : ''}${esDesp ? ' <span title="Desplegables" style="display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,#fbbc04,#e37400);color:white;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:600;vertical-align:middle;"><i class=\'fas fa-list-ul\'></i> DESPLEGABLES</span>' : ''}${esMultiple ? ' <span title="Selección múltiple" style="display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,#34a853,#128a4f);color:white;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:600;vertical-align:middle;"><i class=\'fas fa-check-double\'></i> MÚLTIPLE</span>' : ''}</div>
                                     ${p.origen ? `<div style="margin:3px 0 4px;"><span title="Materia de origen" style="display:inline-flex;align-items:center;gap:4px;background:#e8f0fe;color:#1a56c4;font-size:0.7rem;padding:2px 8px;border-radius:10px;font-weight:600;"><i class="fas fa-tag"></i> ${escapeHtml(p.origen)}</span></div>` : ''}
                                     <div class="opciones-mini">${opcionesHtml}</div>
                                 </div>
@@ -1556,6 +1574,13 @@
             limpiarModal();
         }
 
+        // Alterna entre el formulario normal (4 opciones) y el de desplegables
+        window.alternarModoDesplegables = (on) => {
+            document.getElementById('bloque-desplegables').style.display = on ? 'block' : 'none';
+            document.getElementById('grupo-opciones-normales').style.display = on ? 'none' : '';
+            document.getElementById('grupo-respuesta-normal').style.display = on ? 'none' : '';
+        };
+
         function limpiarModal() {
             document.getElementById('modal-doc-id').value = '';
             document.getElementById('modal-texto').value = '';
@@ -1574,6 +1599,10 @@
             prev.src = ''; prev.style.display = 'none';
             respuestasSeleccionadas = [];
             document.querySelectorAll('.respuesta-opcion').forEach(el => el.classList.remove('seleccionada'));
+            document.getElementById('modal-es-desplegables').checked = false;
+            document.getElementById('modal-desp-opciones').value = '';
+            document.getElementById('modal-desp-ejercicios').value = '';
+            window.alternarModoDesplegables(false);
             // Preseleccionar materia actual si hay una
             if (materiaActual) document.getElementById('modal-materia').value = materiaActual;
         }
@@ -1638,6 +1667,16 @@
             indicesGuardados.forEach(idx => {
                 if (idx >= 0) window.seleccionarRespuesta(idx);
             });
+
+            const esDesp = p.tipo === 'desplegables' && Array.isArray(p.ejercicios);
+            document.getElementById('modal-es-desplegables').checked = esDesp;
+            window.alternarModoDesplegables(esDesp);
+            if (esDesp) {
+                const lista = p.opciones_lista || p.opciones || [];
+                document.getElementById('modal-desp-opciones').value = lista.join('\n');
+                document.getElementById('modal-desp-ejercicios').value =
+                    p.ejercicios.map(e => `${e.texto} => ${lista[e.respuesta]}`).join('\n');
+            }
 
             abrirModal(true);
         };
@@ -1720,14 +1759,36 @@
 
             // Validar
             if (!texto) return Swal.fire('Campo requerido', 'Escribe el texto de la pregunta.', 'warning');
-            if (!op0 || !op1 || !op2 || !op3) return Swal.fire('Campo requerido', 'Completa las 4 opciones de respuesta.', 'warning');
-            if (respuestasSeleccionadas.length === 0) return Swal.fire('Campo requerido', 'Selecciona cuál es la respuesta correcta (o varias, si es de selección múltiple).', 'warning');
+            const esDesp = document.getElementById('modal-es-desplegables').checked;
+            let datosDesp = null;
+            if (esDesp) {
+                const lista = document.getElementById('modal-desp-opciones').value.split('\n').map(x => x.trim()).filter(Boolean);
+                if (lista.length < 2) return Swal.fire('Campo requerido', 'Escribe al menos 2 opciones del desplegable (una por línea).', 'warning');
+                const lineas = document.getElementById('modal-desp-ejercicios').value.split('\n').map(x => x.trim()).filter(Boolean);
+                if (lineas.length === 0) return Swal.fire('Campo requerido', 'Escribe al menos un ejercicio (enunciado => respuesta).', 'warning');
+                const ejercicios = [];
+                for (const linea of lineas) {
+                    const pos = linea.lastIndexOf('=>');
+                    if (pos < 0) return Swal.fire('Formato incorrecto', `Falta "=>" en: ${linea}`, 'warning');
+                    const enunciado = linea.slice(0, pos).trim();
+                    const resp = linea.slice(pos + 2).trim();
+                    const idx = lista.indexOf(resp);
+                    if (!enunciado) return Swal.fire('Formato incorrecto', `Falta el enunciado en: ${linea}`, 'warning');
+                    if (idx < 0) return Swal.fire('Respuesta no válida', `"${resp}" no está entre las opciones del desplegable (${lista.join(', ')}).`, 'warning');
+                    ejercicios.push({ texto: enunciado, respuesta: idx });
+                }
+                datosDesp = { tipo: 'desplegables', opciones: lista, opciones_lista: lista, ejercicios, respuesta: ejercicios.map(e => e.respuesta) };
+            }
+            if (!esDesp && (!op0 || !op1 || !op2 || !op3)) return Swal.fire('Campo requerido', 'Completa las 4 opciones de respuesta.', 'warning');
+            if (!esDesp && respuestasSeleccionadas.length === 0) return Swal.fire('Campo requerido', 'Selecciona cuál es la respuesta correcta (o varias, si es de selección múltiple).', 'warning');
 
             const indicesOrdenados = respuestasSeleccionadas.slice().sort((a, b) => a - b);
             const datos = {
                 texto,
-                opciones: [op0, op1, op2, op3],
-                respuesta: indicesOrdenados.length === 1 ? indicesOrdenados[0] : indicesOrdenados,
+                ...(esDesp ? datosDesp : {
+                    opciones: [op0, op1, op2, op3],
+                    respuesta: indicesOrdenados.length === 1 ? indicesOrdenados[0] : indicesOrdenados
+                }),
                 explicacion_correcta: explicacion || 'Consulte el material de estudio oficial.',
                 ...(imagenUrl ? { imagen_url: imagenUrl } : {})
             };

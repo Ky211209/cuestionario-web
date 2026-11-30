@@ -321,6 +321,30 @@ function obtenerRespuestasCorrectas(question) {
 
 // Detecta si el texto de una opción es en realidad la ruta/URL de una imagen
 // (para preguntas donde cada opción es una gráfica en vez de texto).
+// ---- Preguntas con desplegables (un ejercicio por línea, cada uno con su selector) ----
+// Formato: { tipo:'desplegables', opciones_lista:['0','1','25'], ejercicios:[{texto, respuesta:<índice>}] }
+// La respuesta del usuario es un arreglo con el índice elegido por ejercicio (o null si lo dejó sin elegir).
+function esPreguntaDesplegables(q) {
+    return !!q && q.tipo === 'desplegables' && Array.isArray(q.ejercicios) && q.ejercicios.length > 0;
+}
+function listaDesplegable(q) { return q.opciones_lista || q.opciones || []; }
+function respuestaVacia(q, r) {
+    if (r === null || r === undefined) return true;
+    if (esPreguntaDesplegables(q)) return !Array.isArray(r) || r.every(v => v === null || v === undefined);
+    return Array.isArray(r) && r.length === 0;
+}
+function textoRespuestaDesplegables(q, arr) {
+    const lista = listaDesplegable(q);
+    return q.ejercicios.map((e, i) => {
+        const v = Array.isArray(arr) ? arr[i] : null;
+        return `${escHtml(e.texto)} → ${v === null || v === undefined ? '<em>sin elegir</em>' : escHtml(String(lista[v]))}`;
+    }).join('<br>');
+}
+function textoCorrectasDesplegables(q) {
+    const lista = listaDesplegable(q);
+    return q.ejercicios.map(e => `${escHtml(e.texto)} → ${escHtml(String(lista[e.respuesta]))}`).join('<br>');
+}
+
 function esOpcionImagen(texto) {
     return typeof texto === 'string' && /\.(png|jpe?g|gif|webp)(\?.*)?$/i.test(texto.trim());
 }
@@ -426,6 +450,12 @@ function armarExamenPorBloques(preguntas, bloques) {
 // Evalúa una respuesta del usuario (número o arreglo) contra la(s) correcta(s).
 // Para selección múltiple aplica crédito parcial: (aciertos - errores) / total de correctas, mínimo 0.
 function evaluarRespuesta(question, respuestaUsuario) {
+    if (esPreguntaDesplegables(question)) {
+        const n = question.ejercicios.length;
+        const aciertos = Array.isArray(respuestaUsuario)
+            ? question.ejercicios.filter((e, i) => respuestaUsuario[i] === e.respuesta).length : 0;
+        return { esCorrectaExacta: aciertos === n, puntaje: aciertos / n };
+    }
     const correctas = obtenerRespuestasCorrectas(question);
     if (Array.isArray(respuestaUsuario)) {
         const usuarioOrdenado = respuestaUsuario.slice().sort((a, b) => a - b);
@@ -1285,6 +1315,9 @@ function renderQuestion() {
     const preguntaMultiple = esPreguntaMultiple(question);
     seleccionTemporalMultiple = []; // reiniciar selección en progreso al (re)dibujar la pregunta
 
+    if (esPreguntaDesplegables(question)) {
+        renderDesplegables(question, optionsContainer);
+    } else {
     if (preguntaMultiple && !(currentMode === "study" && yaRespondida)) {
         const hint = document.createElement('p');
         hint.style.cssText = 'font-size: 0.85rem; color: #1a73e8; font-weight: 600; text-align: left; margin-bottom: 12px;';
@@ -1336,6 +1369,7 @@ function renderQuestion() {
     if (currentMode === "study" && yaRespondida) {
         optionsContainer.appendChild(crearFeedbackBox(question, selectedAnswers[currentIndex]));
     }
+    }
 
     // Navegación
     const navDiv = document.createElement('div');
@@ -1359,9 +1393,7 @@ function renderQuestion() {
     } else {
         btnNext.innerHTML = 'Siguiente <i class="fas fa-arrow-right"></i>';
         btnNext.onclick = () => {
-            const sinResponder = selectedAnswers[currentIndex] === null ||
-                selectedAnswers[currentIndex] === undefined ||
-                (Array.isArray(selectedAnswers[currentIndex]) && selectedAnswers[currentIndex].length === 0);
+            const sinResponder = respuestaVacia(question, selectedAnswers[currentIndex]);
             if (sinResponder && currentMode === "exam") {
                 Swal.fire({
                     icon: 'warning', title: 'Pregunta sin responder',
@@ -1380,8 +1412,86 @@ function renderQuestion() {
     optionsContainer.appendChild(navDiv);
 }
 
+// Dibuja una pregunta con desplegables: un selector por ejercicio.
+// No obliga a elegir lo correcto ni a completar todos: se puede avanzar con cualquier combinación.
+function renderDesplegables(question, cont) {
+    const n = question.ejercicios.length;
+    const lista = listaDesplegable(question);
+    const guardada = selectedAnswers[currentIndex];
+    const confirmada = currentMode === "study" && guardada !== null && guardada !== undefined;
+    const actual = Array.isArray(guardada) ? guardada.slice() : new Array(n).fill(null);
+
+    const hint = document.createElement('p');
+    hint.style.cssText = 'font-size: 0.85rem; color: #1a73e8; font-weight: 600; text-align: left; margin-bottom: 12px;';
+    hint.innerHTML = '<i class="fas fa-list-ul"></i> Elige en cada ejercicio el resultado que consideres correcto.';
+    cont.appendChild(hint);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'desp-lista';
+    question.ejercicios.forEach((ej, i) => {
+        const fila = document.createElement('div');
+        fila.className = 'desp-fila';
+        const txt = document.createElement('span');
+        txt.className = 'desp-texto';
+        txt.textContent = ej.texto;
+        const sel = document.createElement('select');
+        sel.className = 'desp-select';
+        sel.innerHTML = '<option value="">Elegir…</option>' +
+            lista.map((o, k) => `<option value="${k}">${escHtml(String(o))}</option>`).join('');
+        sel.value = actual[i] === null || actual[i] === undefined ? '' : String(actual[i]);
+        fila.appendChild(txt);
+        fila.appendChild(sel);
+        if (confirmada) {
+            sel.disabled = true;
+            const ok = actual[i] === ej.respuesta;
+            sel.classList.add(ok ? 'desp-ok' : 'desp-mal');
+            if (!ok) {
+                const c = document.createElement('span');
+                c.className = 'desp-correcta';
+                c.textContent = `Correcta: ${lista[ej.respuesta]}`;
+                fila.appendChild(c);
+            }
+        } else {
+            sel.onchange = () => {
+                actual[i] = sel.value === '' ? null : Number(sel.value);
+                if (currentMode === "exam") {
+                    selectedAnswers[currentIndex] = actual.every(v => v === null) ? null : actual.slice();
+                    actualizarNavegador();
+                }
+            };
+        }
+        wrap.appendChild(fila);
+    });
+    cont.appendChild(wrap);
+
+    if (currentMode === "study" && !confirmada) {
+        const btn = document.createElement('button');
+        btn.className = 'btn-primary full-width';
+        btn.style.marginTop = '10px';
+        btn.textContent = 'Confirmar Respuesta';
+        btn.onclick = () => { selectedAnswers[currentIndex] = actual.slice(); renderQuestion(); };
+        cont.appendChild(btn);
+    }
+    if (confirmada) cont.appendChild(crearFeedbackBox(question, guardada));
+}
+
 // Helper: crear caja de feedback (soporta respuesta única o múltiple)
 function crearFeedbackBox(question, userAnswer) {
+    if (esPreguntaDesplegables(question)) {
+        const { esCorrectaExacta } = evaluarRespuesta(question, userAnswer);
+        const box = document.createElement('div');
+        box.id = 'feedback-box';
+        box.style.cssText = `margin-top: 20px; padding: 15px; border-radius: 8px; text-align: left;
+            background: ${esCorrectaExacta ? '#e6f4ea' : '#fce8e6'};
+            border-left: 4px solid ${esCorrectaExacta ? '#34a853' : '#ea4335'};`;
+        box.innerHTML = esCorrectaExacta
+            ? `<p style="font-weight:bold;color:#34a853;margin-bottom:8px;"><i class="fas fa-check-circle"></i> ¡Correcto!</p>
+               <p style="color:#555;font-size:0.95rem;">${question.explicacion_correcta || '¡Excelente trabajo!'}</p>`
+            : `<p style="font-weight:bold;color:#ea4335;margin-bottom:8px;"><i class="fas fa-times-circle"></i> Incorrecto</p>
+               <p style="color:#555;font-size:0.95rem;margin-bottom:8px;">Las respuestas correctas son:<br><strong>${textoCorrectasDesplegables(question)}</strong></p>
+               <p style="color:#666;font-size:0.9rem;">${question.explicacion_correcta || 'Revisa el material de estudio.'}</p>`;
+        return box;
+    }
     const correctas = obtenerRespuestasCorrectas(question);
     const multiple = correctas.length > 1;
     const { esCorrectaExacta } = evaluarRespuesta(question, userAnswer);
@@ -1509,7 +1619,7 @@ function finalizarExamen() {
 
         questions.forEach((q, idx) => {
             const resp = selectedAnswers[idx];
-            if (resp === null || resp === undefined || (Array.isArray(resp) && resp.length === 0)) return;
+            if (respuestaVacia(q, resp)) return;
             const { esCorrectaExacta, puntaje } = evaluarRespuesta(q, resp);
             if (esCorrectaExacta) correctas++;
             puntajeTotal += puntaje;
@@ -1582,8 +1692,10 @@ function mostrarResultadosDetallados(correctas) {
             ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
             <p style="font-weight:bold;margin-bottom:8px;">${idx + 1}. ${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
             <p style="${isCorrect ? 'color:rgba(255,255,255,0.85);' : 'color:#666;'}font-size:0.9rem;">
-                Tu respuesta: <strong>${formatearRespuestaLegible(userAnswer)}</strong><br>
-                Respuesta correcta: <strong>${formatearRespuestaLegible(obtenerRespuestasCorrectas(q))}</strong>
+                ${esPreguntaDesplegables(q)
+                    ? `Tu respuesta:<br><strong>${textoRespuestaDesplegables(q, userAnswer)}</strong><br><br>Respuesta correcta:<br><strong>${textoCorrectasDesplegables(q)}</strong>`
+                    : `Tu respuesta: <strong>${formatearRespuestaLegible(userAnswer)}</strong><br>
+                Respuesta correcta: <strong>${formatearRespuestaLegible(obtenerRespuestasCorrectas(q))}</strong>`}
             </p>
         `;
         resultsDiv.appendChild(resultCard);
@@ -1598,8 +1710,7 @@ function mostrarResultadosDetallados(correctas) {
 const CLAVE_NAV_MIN = 'qz_nav_min';
 
 function preguntaRespondida(i) {
-    const r = selectedAnswers[i];
-    return !(r === null || r === undefined || (Array.isArray(r) && r.length === 0));
+    return !respuestaVacia(questions[i], selectedAnswers[i]);
 }
 
 function htmlResumenBloques() {
