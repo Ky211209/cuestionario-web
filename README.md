@@ -30,3 +30,25 @@ match /historial_intentos/{id} {
 Sin esta regla, los exámenes se siguen resolviendo con normalidad (el guardado
 falla en silencio) y el Historial mostrará un aviso de permisos.
 Los exámenes anteriores a esta versión no aparecen, porque no se guardaban.
+
+
+## Auditoría (todo lo que ocurre en el sistema)
+
+La colección `auditoria_accesos` guarda accesos, estudio, alertas de seguridad y **todas las acciones de
+administración** (crear, editar o borrar preguntas y materias, cargas de Excel, cambios de estudiantes,
+reinicio de dispositivos, apariencia y borrado de auditoría). Cada registro incluye quién, qué, cuándo y el detalle.
+La pestaña **Auditoría** del panel la ve solo la administradora.
+
+Reglas de Firestore recomendadas (reemplace el bloque actual de `auditoria_accesos`):
+
+```
+match /auditoria_accesos/{id} {
+  // Cada persona solo crea registros a su propio nombre
+  allow create: if request.auth != null
+                && request.resource.data.usuario.lower() == request.auth.token.email.lower();
+  // Solo la administradora lee y borra
+  allow read, delete: if request.auth != null
+              && request.auth.token.email.lower() == 'kholguinb2@unemi.edu.ec';
+  allow update: if false;
+}
+```

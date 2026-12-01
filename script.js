@@ -1171,6 +1171,7 @@ document.getElementById('btn-start').onclick = async () => {
 
         document.getElementById('setup-screen').classList.add('hidden');
         document.getElementById('quiz-screen').classList.remove('hidden');
+        registrarAcceso('examen_iniciado', { materia: currentMateria, modo: currentMode, detalle: `${questions.length} preguntas` });
         enPantallaResultados = false;
         document.getElementById('btn-header-return').classList.remove('hidden');   // siempre visible arriba mientras se está en una materia
 
@@ -1720,6 +1721,7 @@ function finalizarExamen() {
         const porcentaje = ((puntajeTotal / questions.length) * 100).toFixed(1);
         const resumenBloques = htmlResumenBloques();
         registrarIntentoExamen(correctas, parseFloat(porcentaje));
+        registrarAcceso('examen_terminado', { materia: currentMateria, modo: currentMode, detalle: `${correctas} de ${questions.length} correctas · ${porcentaje}%` });
 
         let tiempoTexto;
         if (tiempoLimiteSegundos > 0) {
@@ -2088,7 +2090,7 @@ document.getElementById('btn-logout').onclick = () => {
         icon: 'question', showCancelButton: true,
         cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8', confirmButtonText: 'Aceptar'
     }).then((result) => {
-        if (result.isConfirmed) { stopTimer(); signOut(auth).then(() => location.reload()); }
+        if (result.isConfirmed) { stopTimer(); registrarAcceso('cierre_sesion').finally(() => signOut(auth).then(() => location.reload())); }
     });
 };
 
@@ -2428,6 +2430,7 @@ document.getElementById('top-tabs').addEventListener('click', (e) => {
     btn.onclick = () => {
         const oscuro = document.body.classList.toggle('dark');
         try { localStorage.setItem('qz_tema', oscuro ? 'dark' : 'light'); } catch (e) { /* sin almacenamiento */ }
+        registrarAcceso('cambio_tema', { detalle: oscuro ? 'Modo oscuro' : 'Modo claro' });
         pintar();
     };
 })();

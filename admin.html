@@ -792,6 +792,31 @@
             body.dark #pdf-content, body.dark #pdf-content * { background: #fff !important; color: #202124 !important; border-color: #ddd !important; }
             body.dark #pdf-content h1 { color: #1a73e8 !important; }
         }
+
+        .aud-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .aud-kpi { background: #f4f7fc; border-radius: 10px; padding: 12px 14px; }
+        .aud-kpi small { display: block; font-size: 0.78rem; color: #5f6b7a; margin-bottom: 2px; }
+        .aud-kpi b { font-size: 1.5rem; font-weight: 600; color: #1f2a37; }
+        .aud-kpi.alerta small { color: #b06000; }
+        .aud-filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+        .aud-f { flex: 1; min-width: 120px; }
+        .aud-f-email { flex: 2; min-width: 190px; }
+        .aud-f label { font-size: 0.78rem; font-weight: 600; display: block; margin-bottom: 4px; color: #4a5565; }
+        .aud-f input, .aud-f select { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #d5dbe5; font-size: 0.85rem; background: #fff; color: inherit; box-sizing: border-box; }
+        .aud-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .aud-borrar { margin-left: auto; padding: 8px 16px; font-size: 0.85rem; background: transparent; color: #d93025; border: 1px solid #f1b8b3; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .aud-borrar:hover { background: #fdecea; }
+        .aud-scroll { max-height: 560px; }
+        .aud-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+        .aud-rol { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: 0.68rem; font-weight: 700; background: #ede7fd; color: #6a3fd1; vertical-align: 1px; }
+        #tabla-auditoria td { font-size: 0.82rem; vertical-align: middle; }
+        #tabla-auditoria td:nth-child(2), #tabla-auditoria td:nth-child(3) { white-space: nowrap; }
+        @media (max-width: 700px) { .aud-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .aud-borrar { margin-left: 0; } }
+        @media screen { body.dark .aud-kpi { background: #1a2946; } body.dark .aud-kpi b { color: #e8eefc; } body.dark .aud-kpi small { color: #9fb0cc; } body.dark .aud-kpi.alerta small { color: #f2b24c; }
+            body.dark .aud-f label { color: #9fb0cc; } body.dark .aud-f input, body.dark .aud-f select { background: #162238; border-color: #2a3a58; color: #e8eefc; }
+            body.dark .aud-borrar { border-color: #6b2a27; color: #f28b82; } body.dark .aud-borrar:hover { background: #2a1717; }
+            body.dark .aud-chip { filter: brightness(1.55) saturate(1.1); }
+            body.dark .aud-rol { background: #2d2552; color: #c3b0ff; } }
     </style>
 </head>
 <body>
@@ -1091,50 +1116,71 @@
              TAB: AUDITORÍA
              ================================================================ -->
         <div id="tab-auditoria" class="hidden">
-            <h3>📋 Reporte de Auditoría</h3>
+            <h3>Auditoría</h3>
             <p style="font-size: 0.85em; color: #666; margin-bottom: 15px;">
-                Registro de accesos, preguntas vistas e intentos sospechosos de todos los estudiantes.
+                Todo lo que ocurre en el sistema: accesos, estudio, alertas de seguridad y cambios de administración.
             </p>
-            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
-                <div style="flex: 1; min-width: 160px;">
-                    <label style="font-size: 0.8rem; font-weight: bold; display: block; margin-bottom: 4px;">Usuario (email)</label>
-                    <input type="text" id="filtro-email" placeholder="Filtrar por email..." style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ddd; font-size: 0.85rem;">
+            <div id="auditoria-resumen" class="aud-kpis"></div>
+            <div class="aud-filtros">
+                <div class="aud-f aud-f-email">
+                    <label for="filtro-email">Usuario (email)</label>
+                    <input type="text" id="filtro-email" placeholder="Filtrar por email...">
                 </div>
-                <div style="flex: 1; min-width: 130px;">
-                    <label style="font-size: 0.8rem; font-weight: bold; display: block; margin-bottom: 4px;">Tipo de evento</label>
-                    <select id="filtro-tipo" style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ddd; font-size: 0.85rem;">
-                        <option value="">Todos</option>
-                        <option value="inicio_sesion">Inicio sesión</option>
-                        <option value="ver_pregunta">Ver pregunta</option>
-                        <option value="perder_foco">Perder foco</option>
-                        <option value="intento_inspeccionar">Intento inspeccionar</option>
-                        <option value="intento_captura_pantalla">Intento captura</option>
+                <div class="aud-f">
+                    <label for="filtro-categoria">Categoría</label>
+                    <select id="filtro-categoria">
+                        <option value="">Todas</option>
+                        <option value="acceso">Accesos</option>
+                        <option value="estudio">Estudio</option>
+                        <option value="seguridad">Seguridad</option>
+                        <option value="admin">Administración</option>
                     </select>
                 </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button id="btn-filtrar" class="btn-primary" style="padding: 8px 16px; font-size: 0.85rem;">🔍 Filtrar</button>
-                    <button id="btn-exportar-excel" class="btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">📥 Exportar Excel</button>
-                    <button id="btn-limpiar-filtros" class="btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">✖ Limpiar filtros</button>
-                    <button id="btn-borrar-auditoria" style="padding: 8px 16px; font-size: 0.85rem; background:#ea4335;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;">🗑 Borrar antiguos</button>
+                <div class="aud-f">
+                    <label for="filtro-tipo">Evento</label>
+                    <select id="filtro-tipo"><option value="">Todos</option></select>
+                </div>
+                <div class="aud-f">
+                    <label for="filtro-rol">Quién</label>
+                    <select id="filtro-rol">
+                        <option value="">Todos</option>
+                        <option value="admin">Administradores</option>
+                        <option value="estudiante">Estudiantes</option>
+                    </select>
+                </div>
+                <div class="aud-f">
+                    <label for="filtro-desde">Desde</label>
+                    <input type="date" id="filtro-desde">
+                </div>
+                <div class="aud-f">
+                    <label for="filtro-hasta">Hasta</label>
+                    <input type="date" id="filtro-hasta">
                 </div>
             </div>
-            <div id="auditoria-resumen" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;"></div>
-            <div class="adm-scroll">
+            <div class="aud-acciones">
+                <button id="btn-filtrar" class="btn-primary" style="padding: 8px 16px; font-size: 0.85rem;">Filtrar</button>
+                <button id="btn-limpiar-filtros" class="btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">Limpiar filtros</button>
+                <button id="btn-exportar-excel" class="btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">Exportar Excel</button>
+                <button id="btn-borrar-auditoria" class="aud-borrar">Borrar antiguos</button>
+            </div>
+            <div class="adm-scroll aud-scroll">
                 <table id="tabla-auditoria">
                     <thead>
                         <tr>
-                            <th>Fecha / Hora</th>
+                            <th style="width:150px">Fecha y hora</th>
                             <th>Usuario</th>
-                            <th>Tipo de Evento</th>
+                            <th style="width:110px">Rol</th>
+                            <th>Evento</th>
                             <th>Detalle</th>
                         </tr>
                     </thead>
                     <tbody id="auditoria-table-body">
-                        <tr><td colspan="4" style="text-align:center; color:#aaa; padding: 30px;">Cargando registros...</td></tr>
+                        <tr><td colspan="5" style="text-align:center; color:#aaa; padding: 30px;">Cargando registros...</td></tr>
                     </tbody>
                 </table>
             </div>
-            <p id="auditoria-count" style="font-size: 0.8rem; color: #888; margin-top: 10px; text-align: right;"></p>
+            <div id="aud-pager" class="paginacion" style="margin-top:12px"></div>
+            <p id="auditoria-count" style="font-size: 0.8rem; color: #888; margin-top: 8px; text-align: right;"></p>
         </div>
 
         <!-- TAB: IMPRIMIR PDF -->
@@ -1375,7 +1421,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, getCountFromServer, writeBatch, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, getCountFromServer, writeBatch, query, where, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyAMQpnPJSdicgo5gungVOE0M7OHwkz4P9Y", authDomain: "autenticacion-8faac.firebaseapp.com", projectId: "autenticacion-8faac", storageBucket: "autenticacion-8faac.firebasestorage.app", appId: "1:939518706600:web:d28c3ec7de21da8379939d" };
         const app = initializeApp(firebaseConfig);
@@ -1383,6 +1429,22 @@
         const db = getFirestore(app);
 
         const ADMIN_EMAIL = "kholguinb2@unemi.edu.ec";
+
+        // Auditoría: cada acción de administración queda en "auditoria_accesos" (quién, qué y cuándo)
+        async function registrarAdmin(tipo, detalle) {
+            try {
+                const u = auth.currentUser;
+                if (!u) return;
+                await addDoc(collection(db, 'auditoria_accesos'), {
+                    usuario: u.email, nombre: u.displayName || '', tipo, categoria: 'admin', rol: 'admin',
+                    detalle: String(detalle || '').slice(0, 300),
+                    timestamp: serverTimestamp(),
+                    fecha_legible: new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }),
+                    dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'móvil' : 'escritorio'
+                });
+            } catch (e) { console.warn('Auditoría admin falló:', e); }
+        }
+        const _rec = (t, n = 70) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
 
         // ── CONFIG DE MATERIAS ──────────────────────────────────────────
         // Lista de respaldo: siempre disponible (incluye la malla curricular con semestre y código). Las materias guardadas en Firestore
@@ -1541,6 +1603,7 @@
                     if (user.photoURL) { foto.onerror = () => foto.classList.add('hidden'); foto.onload = () => foto.classList.remove('hidden'); foto.src = user.photoURL; }
                 }
                 refrescarMaterias();
+                if (!window.__adminLogueado) { window.__adminLogueado = true; registrarAdmin('panel_admin_abierto', 'Ingresó al panel de administración'); }
             } else {
                 window.location.href = 'index.html';
             }
@@ -1941,6 +2004,7 @@
                 if (!r.isConfirmed) return;
                 try {
                     await deleteDoc(doc(db, `bancos_preguntas/${materiaActual}/preguntas`, docId));
+                    registrarAdmin('pregunta_eliminada', `${getNombreMateria(materiaActual)} · "${_rec(preview)}"`);
                     todasLasPreguntas = todasLasPreguntas.filter(p => p.id !== docId);
                     renderTablaPreguntas();
                     Swal.fire({ icon: 'success', title: 'Eliminada', text: 'La pregunta fue eliminada.', timer: 1800, showConfirmButton: false });
@@ -1982,6 +2046,7 @@
                     if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
                 }
                 if (ops > 0) await batch.commit();
+                registrarAdmin('materia_vaciada', `${nombre} · ${total} preguntas eliminadas`);
                 todasLasPreguntas = [];
                 renderResumenOrigenes(materiaId);
                 renderTablaPreguntas();
@@ -2056,6 +2121,7 @@
                     const previo = todasLasPreguntas.find(x => x.id === docId);
                     if (previo && previo.origen) datos.origen = previo.origen;
                     await setDoc(doc(db, `bancos_preguntas/${materiaId}/preguntas`, docId), datos);
+                    registrarAdmin('pregunta_editada', `${getNombreMateria(materiaId)} · "${_rec(texto)}"`);
                     const idx = todasLasPreguntas.findIndex(p => p.id === docId);
                     if (idx >= 0) todasLasPreguntas[idx] = { id: docId, ...datos };
                     Swal.fire({ icon: 'success', title: '¡Actualizada!', text: 'La pregunta fue actualizada correctamente.', timer: 2000, showConfirmButton: false });
@@ -2063,6 +2129,7 @@
                     // Crear nueva
                     const newId = `p_${Date.now()}_${Math.random().toString(36).substr(2,5)}`;
                     await setDoc(doc(db, `bancos_preguntas/${materiaId}/preguntas`, newId), datos);
+                    registrarAdmin('pregunta_creada', `${getNombreMateria(materiaId)} · "${_rec(texto)}"`);
                     todasLasPreguntas.unshift({ id: newId, ...datos });
                     // Si la materia del modal es diferente a la activa, recargar
                     if (materiaId !== materiaActual) {
@@ -2283,6 +2350,7 @@
                     if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
                 }
                 if (ops > 0) await batch.commit();
+                registrarAdmin(accion === 'mover' ? 'preguntas_movidas' : 'preguntas_copiadas', `${procesadas} de ${nombreOrigen} a ${getNombreMateria(destino)}` + (omitidas ? ` (${omitidas} omitidas)` : ''));
 
                 let html = `<strong>${procesadas}</strong> pregunta${procesadas !== 1 ? 's' : ''} ${accion === 'mover' ? 'movida' : 'copiada'}${procesadas !== 1 ? 's' : ''}.`;
                 if (omitidas > 0) html += `<br><strong>${omitidas}</strong> omitida${omitidas !== 1 ? 's' : ''} porque ya existían en el destino${accion === 'mover' ? ' (siguen en el origen)' : ''}.`;
@@ -2604,6 +2672,7 @@
                     await deleteDoc(doc(db, 'config_materias', idEdicion));
                     await reemplazarMateriaEnEstudiantes(idEdicion, id);
                 }
+                registrarAdmin(idEdicion ? 'materia_editada' : 'materia_creada', `${nombre} (${id})` + (cambiaId ? ` · antes ${idEdicion}` : ''));
                 await refrescarMaterias();
                 limpiarFormMateria();
                 Swal.fire({ icon: 'success', title: 'Materia guardada', text: `ID: ${id}`, timer: 1800, showConfirmButton: false });
@@ -2651,6 +2720,7 @@
                 await setDoc(doc(db, 'config_materias', id), {
                     nombre: m.nombre, icono: m.icono || 'fa-book', color: m.color || '#1a73e8', activa: m.activa === false
                 }, { merge: true });
+                registrarAdmin(m.activa === false ? 'materia_activada' : 'materia_desactivada', m.nombre);
                 await refrescarMaterias();
             } catch (e) {
                 mostrarErrorMateria(e);
@@ -2676,6 +2746,7 @@
                     await deleteDoc(doc(db, 'config_materias', id));
                 }
                 try { await deleteDoc(doc(db, 'config_materias', id, 'recursos', 'portada')); } catch (_) {}
+                registrarAdmin('materia_eliminada', `${m.nombre} (${id})`);
                 if (matIdEdicion.value === id) limpiarFormMateria();
                 await refrescarMaterias();
             } catch (e) {
@@ -2686,6 +2757,7 @@
         window.restaurarMateria = async (id) => {
             try {
                 await setDoc(doc(db, 'config_materias', id), { eliminada: false }, { merge: true });
+                registrarAdmin('materia_restaurada', getNombreMateria(id));
                 await refrescarMaterias();
             } catch (e) {
                 mostrarErrorMateria(e);
@@ -2768,10 +2840,12 @@
                     await setDoc(refFondo, { dataUrl: fondoNuevo, v });
                     await setDoc(doc(db, 'config_app', 'apariencia'), { fondo_v: v }, { merge: true });
                     fondoVersionActual = v;
+                    registrarAdmin('apariencia_cambiada', 'Cambió el fondo de la pantalla de acceso');
                 } else if (quitarFondoAuth) {
                     await setDoc(doc(db, 'config_app', 'apariencia'), { fondo_v: null }, { merge: true });
                     try { await deleteDoc(refFondo); } catch (_) {}
                     fondoVersionActual = null;
+                    registrarAdmin('apariencia_cambiada', 'Quitó el fondo de la pantalla de acceso');
                 } else {
                     Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'No hay cambios que guardar', timer: 1800, showConfirmButton: false });
                     return;
@@ -3033,6 +3107,7 @@
                     if (opsEnBatch >= 400) { await batch.commit(); batch = writeBatch(db); opsEnBatch = 0; }
                 }
                 if (opsEnBatch > 0) await batch.commit();
+                registrarAdmin('carga_excel', `${nuevas} nuevas, ${actualizadas} actualizadas`);
                 Swal.fire('Proceso Terminado', `Preguntas Nuevas: ${nuevas}<br>Preguntas Actualizadas: ${actualizadas}`, 'success');
                 dataExcel = [];
                 document.getElementById('upload-excel').value = '';
@@ -3067,7 +3142,7 @@
 
         async function loadUsers() {
             const body = document.getElementById('user-table-body');
-            body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px;">Cargando...</td></tr>';
+            body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:20px;">Cargando...</td></tr>';
             llenarCheckboxesMaterias();
             const snap = await getDocs(collection(db, "usuarios_seguros"));
             body.innerHTML = '';
@@ -3100,7 +3175,7 @@
                     </td>`;
                 body.appendChild(tr);
             });
-            if (snap.empty) body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px;">No hay estudiantes registrados.</td></tr>';
+            if (snap.empty) body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:20px;">No hay estudiantes registrados.</td></tr>';
         }
 
         window.prepareEdit = async (email) => {
@@ -3123,7 +3198,7 @@
             Swal.fire({ title: '¿Eliminar usuario?', icon: 'warning', showCancelButton: true,
                 confirmButtonText: 'Sí, eliminar', confirmButtonColor: '#ea4335' })
             .then(async (r) => {
-                if (r.isConfirmed) { await deleteDoc(doc(db, "usuarios_seguros", email)); loadUsers(); }
+                if (r.isConfirmed) { await deleteDoc(doc(db, "usuarios_seguros", email)); registrarAdmin('usuario_eliminado', email); loadUsers(); }
             });
         };
 
@@ -3143,6 +3218,7 @@
                 if (!r.isConfirmed) return;
                 try {
                     await updateDoc(doc(db, "usuarios_seguros", email), { dispositivos: {} });
+                    registrarAdmin('dispositivos_reseteados', email);
                     Swal.fire({
                         icon: 'success',
                         title: '¡Dispositivos reseteados!',
@@ -3179,6 +3255,7 @@
             if (rol === 'usuario') datos.materias = materiasAsignadas;
 
             await setDoc(doc(db, "usuarios_seguros", email), datos, { merge: true });
+            registrarAdmin('usuario_guardado', `${email} · ${rol === 'admin' ? 'administrador' : 'usuario'} · ${maxDisp} dispositivo(s)`);
             Swal.fire({ icon: 'success', title: '¡Guardado!',
                 text: `${email} actualizado como ${rol === 'admin' ? 'Administrador' : 'Usuario'}.`,
                 timer: 2000, showConfirmButton: false });
@@ -3189,89 +3266,183 @@
         //  MÓDULO AUDITORÍA
         // ================================================================
         let todosLosRegistros = [];
-        const TIPO_LABELS = {
-            'inicio_sesion':            { label: '🔐 Inicio de Sesión',    color: '#1a73e8' },
-            'ver_pregunta':             { label: '👁️ Ver Pregunta',         color: '#34a853' },
-            'perder_foco':              { label: '⚠️ Perdió Foco',          color: '#fbbc04' },
-            'intento_inspeccionar':     { label: '🚨 Intento Inspeccionar', color: '#ea4335' },
-            'intento_captura_pantalla': { label: '📸 Intento Captura',      color: '#ea4335' },
+        let registrosFiltrados = [];
+        let paginaAud = 1;
+        const AUD_POR_PAGINA = 25;
+        let correosAdmin = new Set([ADMIN_EMAIL]);
+
+        const AUD_CATS = {
+            acceso:    { label: 'Accesos',        color: '#1a73e8' },
+            estudio:   { label: 'Estudio',        color: '#188038' },
+            seguridad: { label: 'Seguridad',      color: '#c27803' },
+            admin:     { label: 'Administración', color: '#7b4bd9' }
         };
+        const AUD_TIPOS = {
+            inicio_sesion:               { cat: 'acceso',    label: 'Inicio de sesión' },
+            cierre_sesion:               { cat: 'acceso',    label: 'Cierre de sesión' },
+            cambio_tema:                 { cat: 'acceso',    label: 'Cambio de tema' },
+            panel_admin_abierto:         { cat: 'acceso',    label: 'Ingreso al panel' },
+            ver_pregunta:                { cat: 'estudio',   label: 'Vio pregunta' },
+            examen_iniciado:             { cat: 'estudio',   label: 'Inició examen' },
+            examen_terminado:            { cat: 'estudio',   label: 'Terminó examen' },
+            perder_foco:                 { cat: 'seguridad', label: 'Perdió el foco' },
+            intento_inspeccionar:        { cat: 'seguridad', label: 'Intentó inspeccionar', alta: true },
+            intento_captura_pantalla:    { cat: 'seguridad', label: 'Intentó capturar', alta: true },
+            intento_compartir_pantalla:  { cat: 'seguridad', label: 'Intentó compartir pantalla', alta: true },
+            pantalla_compartida_detenida:{ cat: 'seguridad', label: 'Dejó de compartir pantalla' },
+            meet_detectado:              { cat: 'seguridad', label: 'Videollamada detectada', alta: true },
+            meet_detectado_al_iniciar:   { cat: 'seguridad', label: 'Videollamada al iniciar', alta: true },
+            meet_cerrado:                { cat: 'seguridad', label: 'Videollamada cerrada' },
+            pregunta_creada:             { cat: 'admin', label: 'Creó pregunta' },
+            pregunta_editada:            { cat: 'admin', label: 'Editó pregunta' },
+            pregunta_eliminada:          { cat: 'admin', label: 'Eliminó pregunta' },
+            preguntas_movidas:           { cat: 'admin', label: 'Movió preguntas' },
+            preguntas_copiadas:          { cat: 'admin', label: 'Copió preguntas' },
+            materia_vaciada:             { cat: 'admin', label: 'Vació materia' },
+            carga_excel:                 { cat: 'admin', label: 'Carga de Excel' },
+            materia_creada:              { cat: 'admin', label: 'Creó materia' },
+            materia_editada:             { cat: 'admin', label: 'Editó materia' },
+            materia_activada:            { cat: 'admin', label: 'Activó materia' },
+            materia_desactivada:         { cat: 'admin', label: 'Desactivó materia' },
+            materia_eliminada:           { cat: 'admin', label: 'Eliminó materia' },
+            materia_restaurada:          { cat: 'admin', label: 'Restauró materia' },
+            usuario_guardado:            { cat: 'admin', label: 'Guardó estudiante' },
+            usuario_eliminado:           { cat: 'admin', label: 'Eliminó estudiante' },
+            dispositivos_reseteados:     { cat: 'admin', label: 'Reinició dispositivos' },
+            apariencia_cambiada:         { cat: 'admin', label: 'Cambió apariencia' },
+            auditoria_borrada:           { cat: 'admin', label: 'Borró auditoría' }
+        };
+        const audInfo = (tipo) => {
+            const t = AUD_TIPOS[tipo] || { cat: 'acceso', label: String(tipo || '—').replace(/_/g, ' ') };
+            return { ...t, color: t.alta ? '#d93025' : AUD_CATS[t.cat].color };
+        };
+        const audEsAdmin = (r) => r.rol === 'admin' || correosAdmin.has(String(r.usuario || '').toLowerCase());
+        const audEsc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+        function audDetalle(r) {
+            if (r.tipo === 'ver_pregunta') return `<strong>${audEsc(r.materia)}</strong> · ${audEsc(r.modo)} · #${audEsc(r.pregunta_num)}: ${audEsc((r.pregunta_texto || '').substring(0, 60))}${(r.pregunta_texto || '').length > 60 ? '…' : ''}`;
+            if (r.tipo === 'perder_foco' || r.tipo === 'intento_compartir_pantalla') return `Motivo: ${audEsc(r.motivo || '—')}`;
+            if (r.tipo === 'intento_inspeccionar') return `Tecla: ${audEsc(r.tecla || '—')}`;
+            if (r.tipo === 'meet_detectado' || r.tipo === 'meet_detectado_al_iniciar') return audEsc(r.plataforma || '—');
+            if (r.detalle) return audEsc(r.detalle);
+            return '<span style="color:#9aa4b2">' + audEsc(r.dispositivo || '—') + '</span>';
+        }
+        const audTexto = (r) => String(r.detalle || r.motivo || r.tecla || r.plataforma || r.pregunta_texto || '').replace(/\s+/g, ' ');
 
         async function cargarAuditoria() {
             const body = document.getElementById('auditoria-table-body');
-            body.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#aaa;padding:30px;">Cargando registros...</td></tr>`;
+            body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#aaa;padding:30px;">Cargando registros...</td></tr>`;
             try {
-                const snap = await getDocs(query(collection(db, "auditoria_accesos"), orderBy("timestamp", "desc"), limit(500)));
+                try {
+                    const us = await getDocs(query(collection(db, 'usuarios_seguros'), where('rol', '==', 'admin')));
+                    correosAdmin = new Set([ADMIN_EMAIL, ...us.docs.map(d => d.id.toLowerCase())]);
+                } catch (_) { /* si falla, queda al menos la administradora principal */ }
+                const snap = await getDocs(query(collection(db, "auditoria_accesos"), orderBy("timestamp", "desc"), limit(1000)));
                 todosLosRegistros = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderTablaAuditoria(todosLosRegistros);
+                const sel = document.getElementById('filtro-tipo');
+                const previo = sel.value;
+                const presentes = [...new Set(todosLosRegistros.map(r => r.tipo).filter(Boolean))];
+                const todos = [...new Set([...Object.keys(AUD_TIPOS), ...presentes])];
+                sel.innerHTML = '<option value="">Todos</option>' + todos.map(t => `<option value="${audEsc(t)}">${audEsc(audInfo(t).label)}</option>`).join('');
+                sel.value = previo;
+                filtrarAuditoria();
             } catch (e) {
                 console.error(e);
-                body.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#ea4335;padding:20px;">Error al cargar. Verifica los índices de Firestore.</td></tr>`;
+                body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#ea4335;padding:20px;">Error al cargar. Verifica los índices y reglas de Firestore.</td></tr>`;
             }
         }
 
-        function renderTablaAuditoria(registros) {
+        function aplicarFiltrosAud(lista) {
+            const email = document.getElementById('filtro-email').value.trim().toLowerCase();
+            const cat = document.getElementById('filtro-categoria').value;
+            const tipo = document.getElementById('filtro-tipo').value;
+            const quien = document.getElementById('filtro-rol').value;
+            const desde = document.getElementById('filtro-desde').value;
+            const hasta = document.getElementById('filtro-hasta').value;
+            const tDesde = desde ? new Date(desde + 'T00:00:00').getTime() : null;
+            const tHasta = hasta ? new Date(hasta + 'T23:59:59').getTime() : null;
+            return lista.filter(r => {
+                if (email && !(r.usuario || '').toLowerCase().includes(email)) return false;
+                if (cat && audInfo(r.tipo).cat !== cat) return false;
+                if (tipo && r.tipo !== tipo) return false;
+                if (quien === 'admin' && !audEsAdmin(r)) return false;
+                if (quien === 'estudiante' && audEsAdmin(r)) return false;
+                const ms = r.timestamp?.toMillis ? r.timestamp.toMillis() : null;
+                if (tDesde && ms !== null && ms < tDesde) return false;
+                if (tHasta && ms !== null && ms > tHasta) return false;
+                return true;
+            });
+        }
+
+        function renderKpisAud(lista) {
+            const n = (cat) => lista.filter(r => audInfo(r.tipo).cat === cat).length;
+            document.getElementById('auditoria-resumen').innerHTML =
+                `<div class="aud-kpi"><small>Eventos</small><b>${lista.length}</b></div>` +
+                `<div class="aud-kpi"><small>Accesos</small><b>${n('acceso')}</b></div>` +
+                `<div class="aud-kpi alerta"><small>Alertas de seguridad</small><b>${n('seguridad')}</b></div>` +
+                `<div class="aud-kpi"><small>Cambios de administración</small><b>${n('admin')}</b></div>`;
+        }
+
+        function renderTablaAuditoria(registros, pagina) {
+            registrosFiltrados = registros;
+            if (pagina) paginaAud = pagina;
             const body = document.getElementById('auditoria-table-body');
             const countEl = document.getElementById('auditoria-count');
-            const resumenEl = document.getElementById('auditoria-resumen');
+            const pager = document.getElementById('aud-pager');
+            renderKpisAud(registros);
             body.innerHTML = '';
             if (registros.length === 0) {
-                body.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#aaa;padding:30px;">No se encontraron registros.</td></tr>`;
-                countEl.innerText = ''; resumenEl.innerHTML = ''; return;
+                body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#aaa;padding:30px;">No se encontraron registros.</td></tr>`;
+                countEl.innerText = ''; pager.innerHTML = ''; return;
             }
-            const conteos = {};
-            registros.forEach(r => { conteos[r.tipo] = (conteos[r.tipo] || 0) + 1; });
-            resumenEl.innerHTML = Object.entries(conteos).map(([tipo, count]) => {
-                const info = TIPO_LABELS[tipo] || { label: tipo, color: '#888' };
-                return `<div style="background:#fff;border:1px solid #eee;border-left:4px solid ${info.color};padding:8px 14px;border-radius:6px;font-size:0.82rem;"><strong style="color:${info.color}">${info.label}</strong><br><span style="font-size:1.1rem;font-weight:bold;">${count}</span> registros</div>`;
-            }).join('');
-            registros.forEach(r => {
-                const info = TIPO_LABELS[r.tipo] || { label: r.tipo, color: '#888' };
+            const paginas = Math.max(1, Math.ceil(registros.length / AUD_POR_PAGINA));
+            if (paginaAud > paginas) paginaAud = paginas;
+            const ini = (paginaAud - 1) * AUD_POR_PAGINA;
+            registros.slice(ini, ini + AUD_POR_PAGINA).forEach(r => {
+                const info = audInfo(r.tipo);
                 const fecha = r.fecha_legible || (r.timestamp?.toDate ? r.timestamp.toDate().toLocaleString('es-EC') : '—');
-                let detalle = '—';
-                if (r.tipo === 'ver_pregunta') detalle = `<strong>${r.materia || ''}</strong> | Modo: ${r.modo || ''} | #${r.pregunta_num || ''}: "${(r.pregunta_texto || '').substring(0, 50)}..."`;
-                else if (r.tipo === 'perder_foco') detalle = `Motivo: ${r.motivo || '—'}`;
-                else if (r.tipo === 'intento_inspeccionar') detalle = `Tecla: ${r.tecla || '—'}`;
                 const tr = document.createElement('tr');
-                tr.innerHTML = `<td style="font-size:0.8rem;white-space:nowrap;">${fecha}</td><td style="font-size:0.8rem;">${r.usuario || '—'}</td><td><span style="background:${info.color}20;color:${info.color};padding:3px 8px;border-radius:20px;font-size:0.78rem;font-weight:600;white-space:nowrap;">${info.label}</span></td><td style="font-size:0.8rem;">${detalle}</td>`;
+                tr.innerHTML = `<td style="white-space:nowrap;color:#5f6b7a">${audEsc(fecha)}</td>` +
+                    `<td>${audEsc(r.usuario || '—')}</td>` +
+                    `<td>${audEsAdmin(r) ? 'Administrador' : 'Estudiante'}</td>` +
+                    `<td>${audEsc(info.label)}</td>` +
+                    `<td>${audDetalle(r)}</td>`;
                 body.appendChild(tr);
             });
-            countEl.innerText = `Mostrando ${registros.length} registros`;
+            countEl.innerText = `Mostrando ${ini + 1}–${Math.min(ini + AUD_POR_PAGINA, registros.length)} de ${registros.length} eventos (se cargan los últimos 1000)`;
+            pager.innerHTML = paginas > 1
+                ? `<button type="button" data-p="${paginaAud - 1}" ${paginaAud === 1 ? 'disabled' : ''}>‹ Anterior</button><span style="font-size:.82rem;padding:0 8px">Página ${paginaAud} de ${paginas}</span><button type="button" data-p="${paginaAud + 1}" ${paginaAud === paginas ? 'disabled' : ''}>Siguiente ›</button>`
+                : '';
+            pager.onclick = (ev) => { const b = ev.target.closest('button[data-p]'); if (b && !b.disabled) renderTablaAuditoria(registrosFiltrados, parseInt(b.dataset.p, 10)); };
         }
 
-        function filtrarAuditoria() {
-            const emailFiltro = document.getElementById('filtro-email').value.trim().toLowerCase();
-            const tipoFiltro = document.getElementById('filtro-tipo').value;
-            let resultado = todosLosRegistros;
-            if (emailFiltro) resultado = resultado.filter(r => (r.usuario || '').toLowerCase().includes(emailFiltro));
-            if (tipoFiltro) resultado = resultado.filter(r => r.tipo === tipoFiltro);
-            renderTablaAuditoria(resultado);
-        }
+        function filtrarAuditoria() { paginaAud = 1; renderTablaAuditoria(aplicarFiltrosAud(todosLosRegistros)); }
 
         function exportarAExcel() {
-            const emailFiltro = document.getElementById('filtro-email').value.trim().toLowerCase();
-            const tipoFiltro = document.getElementById('filtro-tipo').value;
-            let datos = todosLosRegistros;
-            if (emailFiltro) datos = datos.filter(r => (r.usuario || '').toLowerCase().includes(emailFiltro));
-            if (tipoFiltro) datos = datos.filter(r => r.tipo === tipoFiltro);
+            const datos = aplicarFiltrosAud(todosLosRegistros);
             if (datos.length === 0) return Swal.fire('Sin datos', 'No hay registros para exportar.', 'warning');
-            const filas = datos.map(r => ({ 'Fecha / Hora': r.fecha_legible || '—', 'Usuario': r.usuario || '—', 'Nombre': r.nombre || '—', 'Tipo de Evento': TIPO_LABELS[r.tipo]?.label || r.tipo, 'Materia': r.materia || '—', 'Modo': r.modo || '—', 'Pregunta #': r.pregunta_num || '—', 'Texto Pregunta': r.pregunta_texto || '—', 'Motivo/Detalle': r.motivo || r.tecla || '—' }));
+            const filas = datos.map(r => ({
+                'Fecha / Hora': r.fecha_legible || '—', 'Usuario': r.usuario || '—', 'Nombre': r.nombre || '—',
+                'Rol': audEsAdmin(r) ? 'Administrador' : 'Estudiante', 'Categoría': AUD_CATS[audInfo(r.tipo).cat].label,
+                'Evento': audInfo(r.tipo).label, 'Materia': r.materia || '—', 'Modo': r.modo || '—',
+                'Pregunta #': r.pregunta_num || '—', 'Dispositivo': r.dispositivo || '—', 'Detalle': audTexto(r) || '—'
+            }));
             const ws = XLSX.utils.json_to_sheet(filas);
-            ws['!cols'] = [{ wch: 22 }, { wch: 30 }, { wch: 25 }, { wch: 25 }, { wch: 20 }, { wch: 12 }, { wch: 10 }, { wch: 50 }, { wch: 20 }];
+            ws['!cols'] = [{ wch: 22 }, { wch: 30 }, { wch: 25 }, { wch: 14 }, { wch: 16 }, { wch: 26 }, { wch: 22 }, { wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 60 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Auditoría');
-            XLSX.writeFile(wb, `Auditoria_UNEMI_${new Date().toLocaleDateString('es-EC').replace(/\//g, '-')}.xlsx`);
+            XLSX.writeFile(wb, `Auditoria_QuizEli_${new Date().toLocaleDateString('es-EC').replace(/\//g, '-')}.xlsx`);
         }
 
         document.getElementById('btn-filtrar').onclick = filtrarAuditoria;
         document.getElementById('btn-exportar-excel').onclick = exportarAExcel;
+        ['filtro-categoria', 'filtro-tipo', 'filtro-rol', 'filtro-desde', 'filtro-hasta'].forEach(id => document.getElementById(id).addEventListener('change', filtrarAuditoria));
+        document.getElementById('filtro-email').addEventListener('input', filtrarAuditoria);
         document.getElementById('btn-limpiar-filtros').onclick = () => {
-            document.getElementById('filtro-email').value = '';
-            document.getElementById('filtro-tipo').value = '';
-            renderTablaAuditoria(todosLosRegistros);
+            ['filtro-email', 'filtro-categoria', 'filtro-tipo', 'filtro-rol', 'filtro-desde', 'filtro-hasta'].forEach(id => { document.getElementById(id).value = ''; });
+            filtrarAuditoria();
         };
 
-        // Borrar registros de auditoría REALES en Firebase
         document.getElementById('btn-borrar-auditoria').onclick = async () => {
             const { value: opcion } = await Swal.fire({
                 title: '🗑 Borrar registros de auditoría',
@@ -3317,6 +3488,7 @@
                 const batch = writeBatch(db);
                 snap.docs.forEach(d => batch.delete(d.ref));
                 await batch.commit();
+                registrarAdmin('auditoria_borrada', opcion === 'all' ? `Borró todos los registros (${snap.size})` : `Borró ${snap.size} registros de más de ${opcion} días`);
 
                 todosLosRegistros = [];
                 renderTablaAuditoria([]);
