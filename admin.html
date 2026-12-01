@@ -3,6 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Panel Admin - QuizEli</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="imagenes/marca/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="imagenes/marca/favicon-16x16.png">
+    <link rel="apple-touch-icon" href="imagenes/marca/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#185FA5">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -684,12 +690,115 @@
             .crud-filtros .filtro-group { max-width: none !important; }
             .crud-filtros input[type="text"] { padding: 9px 12px; border-radius: 7px; border: 1.5px solid #ddd; font-size: 0.88rem; width: 100%; }
         }
+    
+        /* ============================================================
+           MODO OSCURO DEL PANEL (comparte la preferencia "qz_tema" con el simulador)
+           ============================================================ */
+        @media screen {
+            body.dark { color-scheme: dark; }
+            body.dark .tab-btn, body.dark .btn-cancelar, body.dark .modal-close { background: #1c2b47; color: #b4c0d6; }
+            body.dark .tab-btn:hover { background: #22365a; color: #8ab8ff; border-color: #2f4a78; }
+            body.dark .crud-filtros { background: #121c31; border-color: #26344d; }
+            body.dark .crud-filtros label, body.dark .form-group label, body.dark .um-email, body.dark .um-item i,
+            body.dark #modal-mover label.mov-lbl { color: #9fb0c8; }
+            body.dark .crud-filtros select, body.dark .crud-filtros input[type="number"], body.dark .crud-filtros input[type="text"],
+            body.dark #modal-mover select, body.dark .paginacion button { background: #1c2b47; color: #e7edf7; border-color: #34466a; }
+            body.dark .form-group textarea, body.dark .form-group input[type="text"], body.dark .form-group select,
+            body.dark .respuesta-opcion { background: #1c2b47; color: #e7edf7; border-color: #34466a; }
+            body.dark .form-group textarea:focus, body.dark .form-group input:focus, body.dark .form-group select:focus { background: #22365a; }
+            body.dark .stat-card, body.dark .stat-strip { background: #16213a; border-color: #26344d; }
+            body.dark .stat-tit strong, body.dark .stat-n b, body.dark .mat-nom, body.dark .mat-panel-tit { color: #e7edf7; }
+            body.dark .stat-label, body.dark .stat-tit > span, body.dark .stat-n span, body.dark .mat-cod, body.dark .mat-vacio, body.dark .mat-desc,
+            body.dark .adm-grp, body.dark .loading-preguntas, body.dark .paginacion .info-pagina, body.dark .explicacion-preview,
+            body.dark .mat-tg, body.dark #mov-lista .mov-num { color: #9fb0c8; }
+            body.dark .stat-ic, body.dark .num-badge, body.dark .materia-badge, body.dark #mov-lista .mov-tag { background: #1f3358; color: #8ab8ff; }
+            body.dark .stat-bar { background: #26344d; }
+            body.dark .stat-sep, body.dark .um-sep { background: #26344d; }
+            body.dark .stat-card .stat-num { color: #6aa6ff; }
+            body.dark #tabla-preguntas td { color: #d3dcec; border-bottom-color: #22304a; }
+            body.dark #tabla-preguntas tbody tr:nth-child(even) { background: #131d33; }
+            body.dark #tabla-preguntas tbody tr:hover, body.dark #tabla-preguntas tbody tr:nth-child(even):hover { background: #1a2946; }
+            body.dark .td-pregunta .pregunta-texto, body.dark #modal-mover h3 { color: #e7edf7; }
+            body.dark .opcion-mini { background: #131d33; color: #b4c0d6; border-left-color: #34466a; }
+            body.dark .opcion-mini.correcta { color: #fff; }
+            body.dark .paginacion button:hover:not(:disabled) { background: #22365a; color: #8ab8ff; border-color: #5b9bff; }
+            body.dark .paginacion button.activa { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+            body.dark #modal-pregunta, body.dark #modal-mover, body.dark .mat-panel, body.dark .user-menu-panel,
+            body.dark .adm-side, body.dark .adm-main, body.dark .mat-card, body.dark .user-menu-btn { background: #16213a; color: #e7edf7; border-color: #26344d; }
+            body.dark .user-menu-btn:hover { background: #1c2b47; }
+            body.dark .um-item { color: #e7edf7; }
+            body.dark .um-item:hover { background: #1a73e8; color: #fff; }
+            body.dark .um-item:hover i { color: #fff; }
+            body.dark .modal-header, body.dark .modal-footer, body.dark .mat-panel-cab, body.dark .mat-pie { border-color: #26344d; }
+            body.dark .modal-header h3 { color: #8ab8ff; }
+            body.dark .respuesta-opcion:hover { background: #22365a; border-color: #5b9bff; }
+            body.dark .respuesta-opcion.seleccionada { background: #2f9e4f; border-color: #2f9e4f; color: #fff; }
+            body.dark #mov-lista { border-color: #34466a; }
+            body.dark #mov-lista .mov-item { border-bottom-color: #22304a; }
+            body.dark #mov-lista .mov-item:hover { background: #1a2946; }
+            body.dark #mov-resumen { background: #121c31; color: #b4c0d6; }
+            body.dark .adm-scroll { border-color: #26344d; }
+            body.dark .adm-scroll thead th, body.dark #tabla-auditoria thead th { background: #1a2946; color: #b4c0d6; }
+            body.dark .adm-item { color: #aebcd3; }
+            body.dark .adm-item:hover { background: #1c2b47; color: #8ab8ff; }
+            body.dark .adm-item.active { background: #1a73e8; color: #fff; }
+            body.dark .mat-buscar, body.dark .est-filtro { background: #1c2b47; border-color: #34466a; color: #9fb0c8; }
+            body.dark .mat-buscar input, body.dark .est-filtro input { color: #e7edf7; background: transparent; }
+            body.dark .mat-ib, body.dark .mat-cerrar { background: #1c2b47; color: #aebcd3; }
+            body.dark .mat-ib:hover { background: #22365a; color: #8ab8ff; }
+            body.dark .mat-ib-del:hover, body.dark .mat-cerrar:hover { background: #4a2330; color: #ff8a80; }
+            body.dark .mat-tg i { background: #34466a; }
+            body.dark .mat-tg.on { color: #6fd08c; }
+            body.dark .mat-card:hover { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4); }
+            body.dark .fondo-preview, body.dark .portada-preview { background: #1c2b47; border-color: #34466a; color: #9fb0c8; }
+            body.dark .opcion-preview-img { background: #1c2b47; border-color: #34466a; }
+            body.dark .spinner { border-color: #34466a; border-top-color: #5b9bff; }
+            body.dark .empty-state { color: #7d8da6; }
+            body.dark .empty-state i { color: #34466a; }
+            body.dark #modal-mover-overlay, body.dark #modal-pregunta-overlay { background: rgba(0, 0, 0, 0.7); }
+
+            /* Estilos en línea que genera el propio panel (HTML escrito con style="...") */
+            body.dark [style*="background:white"], body.dark [style*="background: white"],
+            body.dark [style*="background:#fff;"], body.dark [style*="background: #fff;"], body.dark [style*="background:#ffffff"],
+            body.dark [style*="background:#fafafa"], body.dark [style*="background: #fafafa"],
+            body.dark [style*="background:#f8f9fa"], body.dark [style*="background: #f8f9fa"],
+            body.dark [style*="background:#f1f3f4"], body.dark [style*="background: #f1f3f4"],
+            body.dark [style*="background:#f0f2f5"], body.dark [style*="background: #f0f2f5"],
+            body.dark [style*="background:#f5f9ff"], body.dark [style*="background: #f5f9ff"],
+            body.dark [style*="background:#f0f6ff"], body.dark [style*="background: #f0f6ff"],
+            body.dark [style*="background:#f4f8ff"], body.dark [style*="background: #f4f8ff"],
+            body.dark [style*="background:#eef3fc"], body.dark [style*="background: #eef3fc"],
+            body.dark [style*="background:#f1f6fe"], body.dark [style*="background: #f1f6fe"],
+            body.dark [style*="background:#f0f4f0"], body.dark [style*="background: #f0f4f0"] { background: #1c2b47 !important; }
+            body.dark [style*="background:#e8f0fe"], body.dark [style*="background: #e8f0fe"] { background: #1f3358 !important; }
+            body.dark [style*="background:#fff8e1"], body.dark [style*="background: #fff8e1"],
+            body.dark [style*="background:#fff3cd"], body.dark [style*="background: #fff3cd"] { background: #3a2f10 !important; color: #ffd978 !important; }
+            body.dark [style*="background:#fdecea"], body.dark [style*="background: #fdecea"] { background: #4a2330 !important; }
+            body.dark [style*="color:#888"], body.dark [style*="color: #888"], body.dark [style*="color:#666"], body.dark [style*="color: #666"],
+            body.dark [style*="color:#5f6368"], body.dark [style*="color: #5f6368"], body.dark [style*="color:#8a97ad"],
+            body.dark [style*="color:#aaa"], body.dark [style*="color: #aaa"], body.dark [style*="color:#6b778c"], body.dark [style*="color:#5d6c84"],
+            body.dark [style*="color:#9aa3b2"] { color: #9fb0c8 !important; }
+            body.dark [style*="color:#444"], body.dark [style*="color: #444"], body.dark [style*="color:#333"], body.dark [style*="color: #333"],
+            body.dark [style*="color:#202124"], body.dark [style*="color:#14233b"], body.dark [style*="color:#3c4043"], body.dark [style*="color:#1f2d3d"] { color: #e7edf7 !important; }
+            body.dark [style*="color:#1a73e8"], body.dark [style*="color: #1a73e8"] { color: #8ab8ff !important; }
+            body.dark [style*="border:1px solid #e"], body.dark [style*="border: 1px solid #e"], body.dark [style*="border:1px solid #d"],
+            body.dark [style*="border-bottom:1px solid #e"], body.dark [style*="border-bottom: 1px solid #e"], body.dark [style*="border-top:1px solid #e"],
+            body.dark [style*="border:2px solid #e"], body.dark [style*="border:2px dashed #"], body.dark [style*="border: 2px dashed #"],
+            body.dark [style*="border:1.5px solid #ddd"] { border-color: #34466a !important; }
+            body.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), body.dark select, body.dark textarea {
+                background-color: #1c2b47; color: #e7edf7; border-color: #34466a; }
+            body.dark input::placeholder, body.dark textarea::placeholder { color: #7d8da6; }
+            body.dark table td, body.dark table th { border-color: #26344d; }
+            body.dark #pdf-content, body.dark #pdf-content * { background: #fff !important; color: #202124 !important; border-color: #ddd !important; }
+            body.dark #pdf-content h1 { color: #1a73e8 !important; }
+        }
     </style>
 </head>
 <body>
+    <script>try{if(localStorage.getItem('qz_tema')==='dark')document.body.classList.add('dark');}catch(e){}</script>
     <header>
         <div class="logo">
-            <svg style="color:#1a73e8;flex-shrink:0" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg>
+            <img class="logo-img" src="imagenes/marca/icono-96.png" alt="" width="36" height="36">
             <h1>Panel Admin <span class="subtitle">QuizEli</span></h1>
         </div>
         <div class="user-menu" id="user-menu">
@@ -702,6 +811,7 @@
                 <div class="um-email" id="admin-email"></div>
                 <div class="um-sep"></div>
                 <a href="index.html" class="um-item" role="menuitem"><i class="fas fa-arrow-left"></i> Simulador</a>
+                <button type="button" id="btn-admin-tema" class="um-item" role="menuitem"><i class="fas fa-moon"></i> <span>Modo oscuro</span></button>
                 <button type="button" class="um-item" data-acerca role="menuitem"><i class="fas fa-circle-info"></i> Acerca de</button>
                 <div class="um-sep"></div>
                 <button type="button" id="btn-admin-logout" class="um-item" role="menuitem"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
@@ -3385,6 +3495,26 @@
             };
             caja.addEventListener('input', aplicar);
             new MutationObserver(aplicar).observe(cuerpo, { childList: true });
+        })();
+
+        // Modo oscuro: misma preferencia que el simulador (se guarda en el navegador y se sincroniza entre pestañas)
+        (function () {
+            const btn = document.getElementById('btn-admin-tema');
+            const pintar = () => {
+                const oscuro = document.body.classList.contains('dark');
+                btn.innerHTML = oscuro ? '<i class="fas fa-sun"></i> <span>Modo claro</span>' : '<i class="fas fa-moon"></i> <span>Modo oscuro</span>';
+            };
+            btn.onclick = () => {
+                const oscuro = document.body.classList.toggle('dark');
+                try { localStorage.setItem('qz_tema', oscuro ? 'dark' : 'light'); } catch (e) { /* sin almacenamiento */ }
+                pintar();
+            };
+            window.addEventListener('storage', (e) => {
+                if (e.key !== 'qz_tema') return;
+                document.body.classList.toggle('dark', e.newValue === 'dark');
+                pintar();
+            });
+            pintar();
         })();
 
         // Menú de usuario: abrir / cerrar

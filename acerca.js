@@ -16,7 +16,7 @@
         overlay.innerHTML =
             '<div class="ab-modal" role="dialog" aria-modal="true" aria-labelledby="ab-titulo">' +
                 '<div class="ab-hero">' +
-                    '<span class="ab-logo">' + ICONO_ESCUELA + '</span>' +
+                    '<span class="ab-logo"><img src="imagenes/marca/icono-96.png" alt=""></span>' +
                     '<div class="ab-hero-txt"><b id="ab-titulo">QuizEli, simulador académico</b><span>Practique, evalúe y siga su avance</span></div>' +
                     '<span class="ab-ver">Versión ' + VERSION + '</span>' +
                     '<button type="button" class="ab-x" aria-label="Cerrar">' + ICONO_CERRAR + '</button>' +

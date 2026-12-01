@@ -1801,17 +1801,9 @@ function mostrarResultadosDetallados(correctas) {
         ? okIdx.map(i => `<span class="res-ficha" title="Pregunta ${i + 1}: correcta"><i class="fas fa-check"></i>${i + 1}</span>`).join('')
         : '<span class="res-vacio">Ninguna por ahora.</span>';
 
-    const filas = malIdx.map(i => {
-        const q = questions[i];
-        return `<div class="res-fila">
-            <div class="res-fila-num"><i class="fas fa-xmark"></i>${i + 1}</div>
-            <div class="res-mal-cuerpo">
-                ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
-                <p class="res-pregunta">${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
-                ${htmlDetalleIncorrecta(q, selectedAnswers[i])}
-            </div>
-        </div>`;
-    }).join('');
+    const POR_PAGINA = 5;
+    const paginas = Math.max(1, Math.ceil(malIdx.length / POR_PAGINA));
+    let pagina = 1;
 
     container.innerHTML = `
         <div style="text-align:left;"><button onclick="volverAlMenu()" class="btn-back-menu"><i class="fas fa-home"></i> Volver al Menú</button></div>
@@ -1827,12 +1819,59 @@ function mostrarResultadosDetallados(correctas) {
             <p class="res-etq">Correctas (${okIdx.length})</p>
             <div class="res-fichas">${fichas}</div>
         </div>
-        <div class="res-seccion">
-            <p class="res-etq">Para revisar (${malIdx.length})</p>
-            ${malIdx.length ? `<div class="res-lista" id="detailed-results">${filas}</div>` : '<p class="res-vacio">No tuvo respuestas incorrectas.</p>'}
+        <div class="res-seccion" id="res-revisar">
+            <p class="res-etq" id="res-etq-rev"></p>
+            <div class="res-lista" id="detailed-results"></div>
+            <div class="res-pager" id="res-pager"></div>
         </div>
         <button onclick="volverAlMenu()" class="btn-primary" style="margin-top:20px;">Volver al Menú</button>
     `;
+
+    function pintarIncorrectas() {
+        const etq = document.getElementById('res-etq-rev');
+        const lista = document.getElementById('detailed-results');
+        const pager = document.getElementById('res-pager');
+        if (malIdx.length === 0) {
+            etq.textContent = 'Para revisar (0)';
+            lista.outerHTML = '<p class="res-vacio">No tuvo respuestas incorrectas.</p>';
+            pager.innerHTML = '';
+            return;
+        }
+        const desde = (pagina - 1) * POR_PAGINA;
+        const hasta = Math.min(desde + POR_PAGINA, malIdx.length);
+        etq.textContent = `Para revisar (${malIdx.length})` + (paginas > 1 ? ` · mostrando ${desde + 1} a ${hasta}` : '');
+        lista.innerHTML = malIdx.slice(desde, hasta).map(i => {
+            const q = questions[i];
+            return `<div class="res-fila">
+                <div class="res-fila-num"><i class="fas fa-xmark"></i>${i + 1}</div>
+                <div class="res-mal-cuerpo">
+                    ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
+                    <p class="res-pregunta">${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
+                    ${htmlDetalleIncorrecta(q, selectedAnswers[i])}
+                </div>
+            </div>`;
+        }).join('');
+        let h = '';
+        if (paginas > 1) {
+            h += `<button type="button" class="res-pg-nav" data-p="${pagina - 1}" ${pagina === 1 ? 'disabled' : ''} aria-label="Página anterior"><i class="fas fa-chevron-left"></i></button>`;
+            for (let p = 1; p <= paginas; p++) h += `<button type="button" class="res-pg ${p === pagina ? 'activa' : ''}" data-p="${p}">${p}</button>`;
+            h += `<button type="button" class="res-pg-nav" data-p="${pagina + 1}" ${pagina === paginas ? 'disabled' : ''} aria-label="Página siguiente"><i class="fas fa-chevron-right"></i></button>`;
+        }
+        pager.innerHTML = h;
+    }
+
+    document.getElementById('res-pager').onclick = (e) => {
+        const b = e.target.closest('button[data-p]');
+        if (!b || b.disabled) return;
+        const p = parseInt(b.dataset.p, 10);
+        if (isNaN(p) || p < 1 || p > paginas) return;
+        pagina = p;
+        pintarIncorrectas();
+        const sec = document.getElementById('res-revisar');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    pintarIncorrectas();
 }
 
 // ================================================================
