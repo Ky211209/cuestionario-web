@@ -75,6 +75,7 @@ async function mostrarLobby() {
 
     raiz.innerHTML = `
     <div class="bt-wrap">
+        ${Q.volver ? '<button type="button" class="bt-btn bt-volver" id="bt-volver"><i class="fas fa-arrow-left"></i> Aprende jugando</button>' : ''}
         <div class="bt-cab"><h2><i class="fas fa-hand-fist"></i> Duelo</h2><p>Reta a un compañero: respondan las mismas preguntas y cada acierto le quita vida a tu rival.</p></div>
 
         <div class="bt-card">
@@ -119,6 +120,8 @@ async function mostrarLobby() {
         pjElegido = b.dataset.id; localStorage.setItem('qz_bt_pj', pjElegido);
         raiz.querySelectorAll('.bt-pj-card').forEach(x => x.classList.toggle('sel', x === b));
     };
+    if (Q.volver) raiz.querySelector('#bt-volver').onclick = Q.volver;
+    if (Q.materiaInicial && materias.some(m => m.id === Q.materiaInicial)) raiz.querySelector('#bt-materia').value = Q.materiaInicial;
     raiz.querySelector('#bt-crear').onclick = crearSala;
     raiz.querySelector('#bt-unirme').onclick = () => unirse(raiz.querySelector('#bt-codigo').value);
     raiz.querySelector('#bt-codigo').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };

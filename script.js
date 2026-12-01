@@ -2413,7 +2413,7 @@ window.QZ = {
 };
 let modBatallas = null;
 async function cargarBatallas() {
-    if (!modBatallas) modBatallas = await import('./batallas.js');
+    if (!modBatallas) modBatallas = await import('./juegos.js');
     return modBatallas;
 }
 
@@ -2422,7 +2422,7 @@ function mostrarVista(vista) {
     if (hayQuizActivo()) return;                                                         // en un examen/estudio no se cambia de vista
     if (vistaActual === 'batallas' && vista !== 'batallas') {
         if (modBatallas && modBatallas.activa()) {                                       // no se sale en medio de una batalla
-            Swal.fire({ icon: 'info', title: 'Duelo en curso', text: 'Termina el duelo antes de cambiar de sección.', confirmButtonColor: '#1a73e8' });
+            Swal.fire({ icon: 'info', title: 'Juego en curso', text: 'Termina el juego o pulsa Salir antes de cambiar de sección.', confirmButtonColor: '#1a73e8' });
             return;
         }
         if (modBatallas) modBatallas.cerrar();
@@ -2434,7 +2434,7 @@ function mostrarVista(vista) {
     if (vista === 'batallas') {
         cargarBatallas().then(m => m.abrir(window.QZ)).catch(e => {
             console.error('Batallas:', e);
-            document.getElementById('batallas-screen').innerHTML = '<p style="padding:24px;text-align:center">No se pudo cargar la sección de duelos. Recarga la página e inténtalo de nuevo.</p>';
+            document.getElementById('batallas-screen').innerHTML = '<p style="padding:24px;text-align:center">No se pudo cargar la sección de juegos. Recarga la página e inténtalo de nuevo.</p>';
         });
     }
     document.querySelectorAll('#top-tabs .top-tab[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === vista));

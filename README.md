@@ -117,3 +117,24 @@ Si alguien cierra el navegador a mitad de una batalla, la sala puede quedar guar
 
 - Las preguntas y respuestas de la sala viajan al navegador de los dos jugadores, así que un estudiante técnico podría hacer trampa. Para evitarlo por completo haría falta un servidor (Cloud Functions, plan de pago). Se registran en Auditoría las salidas de la pestaña durante la batalla.
 - En esta primera versión se usan solo preguntas de **una sola respuesta correcta** y con texto (sin opciones en imagen). La materia necesita al menos 10 (o 20 para batalla larga).
+
+
+## Aprende jugando (menú de juegos)
+
+La pestaña **Aprende jugando** reúne el **Duelo** (`batallas.js`) y tres juegos de práctica (`juegos.js`): **Lluvia**, **Parejas** y **¿Correcta o no?**.
+Todos se arman solos con el banco de preguntas de la materia elegida (solo preguntas de una sola respuesta y con texto); no hay que cargar nada más.
+Cada juego tiene botones **Salir** y **Pausa** (tecla Esc). El récord de cada estudiante por materia se guarda en Firestore, colección `progreso_juegos` (un documento por correo).
+
+### Regla de Firestore adicional (sección 12)
+
+```
+// Progreso de los juegos: cada estudiante lee y escribe solo el suyo
+match /progreso_juegos/{email} {
+  allow read, create, update: if request.auth != null
+                              && email.lower() == request.auth.token.email.lower();
+  allow delete: if request.auth != null
+                && request.auth.token.email.lower() == 'kholguinb2@unemi.edu.ec';
+}
+```
+
+Las partidas se registran en Auditoría como "Jugó (Aprende jugando)". No cuentan en Resultados ni en las estadísticas de exámenes.
