@@ -94,7 +94,8 @@
         .stat-card .stat-label { font-size: 0.73rem; color: #888; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.03em; }
 
         /* ---- TABLA PREGUNTAS ---- */
-        #tabla-preguntas-wrap { overflow-x: auto; }
+        #tabla-preguntas-wrap { overflow: auto; max-height: 68vh; }
+        #tabla-preguntas-wrap thead th { position: sticky; top: 0; z-index: 1; }
 
         #tabla-preguntas {
             width: 100%;
@@ -576,16 +577,53 @@
             }
             .pdf-pregunta { page-break-inside: avoid; break-inside: avoid; }
         }
+
+        /* ============================================================
+           NUEVO DISEÑO: menú lateral + contenido
+           ============================================================ */
+        .container.adm-wrap { max-width: 1240px; width: 95%; background: transparent; box-shadow: none; padding: 0; margin: 24px auto 40px; text-align: left; }
+        .adm-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 22px; align-items: start; }
+        .adm-side { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 3px; padding: 12px 10px; background: #fff; border: 1px solid #e3e8f0; border-radius: 18px; box-shadow: 0 8px 24px rgba(20,35,59,0.05); }
+        .adm-grp { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #8a97ad; margin: 12px 10px 4px; }
+        .adm-grp:first-child { margin-top: 2px; }
+        .adm-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: #5d6c84; font-weight: 600; font-size: 0.9rem; cursor: pointer; font-family: inherit; text-align: left; transition: background 0.2s, color 0.2s; }
+        .adm-ico { flex-shrink: 0; display: block; }
+        .adm-item:hover { background: #eef3fc; color: #1a73e8; }
+        .adm-item.active { background: #1a73e8; color: #fff; box-shadow: 0 6px 14px rgba(26,115,232,0.28); }
+        .adm-main { background: #fff; border: 1px solid #e3e8f0; border-radius: 20px; padding: 26px 28px; box-shadow: 0 8px 24px rgba(20,35,59,0.05); min-width: 0; text-align: left; min-height: 420px; }
+        .adm-main h3 { text-align: left !important; font-size: 1.3rem; letter-spacing: -0.01em; margin-bottom: 6px; }
+        .adm-scroll { overflow: auto; max-height: 62vh; border: 1px solid #e3e8f0; border-radius: 12px; margin-top: 14px; }
+        .adm-scroll table { margin-top: 0; }
+        .adm-scroll thead th, #tabla-auditoria thead th { position: sticky; top: 0; z-index: 1; background: #f1f6fe; }
+
+        @media (max-width: 860px) {
+            .container.adm-wrap { width: 100%; margin: 0; padding: 0 0 0 54px; }
+            .adm-layout { display: block; }
+            .adm-side { position: fixed; top: 60px; bottom: 0; left: 0; width: 54px; z-index: 900; align-items: center; gap: 6px; padding: 12px 0; background: #0C447C; border: 0; border-radius: 0; box-shadow: 2px 0 12px rgba(12,68,124,0.25); overflow-y: auto; }
+            .adm-grp { width: 26px; height: 1px; padding: 0; margin: 6px 0; background: rgba(181,212,244,0.35); font-size: 0; }
+            .adm-item { width: 40px; height: 40px; padding: 0; justify-content: center; color: #B5D4F4; }
+            .adm-item span { display: none; }
+            .adm-ico { width: 22px; height: 22px; }
+            .adm-item:hover { background: rgba(255,255,255,0.12); color: #fff; }
+            .adm-item.active { background: #185FA5; color: #fff; box-shadow: none; }
+            .adm-main { border-radius: 0; border-width: 0; box-shadow: none; padding: 18px 14px 40px; min-height: calc(100vh - 60px); }
+            .adm-main h3 { font-size: 1.1rem; }
+            .adm-scroll { max-height: 56vh; }
+            #materias-checkboxes { grid-template-columns: 1fr !important; }
+            .crud-filtros .filtro-group { max-width: none !important; }
+            .crud-filtros input[type="text"] { padding: 9px 12px; border-radius: 7px; border: 1.5px solid #ddd; font-size: 0.88rem; width: 100%; }
+        }
     </style>
 </head>
 <body>
     <header>
         <div class="logo">
-            <i class="fa-solid fa-shield-halved" style="color:#1a73e8;"></i>
+            <svg style="color:#1a73e8;flex-shrink:0" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg>
             <h1>Panel Admin <span class="subtitle">QuizEli</span></h1>
         </div>
         <div class="user-menu" id="user-menu">
             <button type="button" id="user-menu-btn" class="user-menu-btn" aria-haspopup="true" aria-expanded="false" title="Menú de usuario">
+                <img id="header-avatar" class="header-avatar hidden" alt="" referrerpolicy="no-referrer">
                 <span id="admin-iniciales">··</span> <i class="fas fa-caret-down"></i>
             </button>
             <div class="user-menu-panel" id="user-menu-panel" role="menu">
@@ -599,30 +637,21 @@
         </div>
     </header>
 
-    <div class="container" style="margin-top: 30px; max-width: 950px;">
-        <nav class="admin-nav">
-            <button onclick="changeTab('tab-preguntas')" id="btn-tab-preguntas" class="tab-btn active">
-                <i class="fas fa-list-ol"></i> Banco de Preguntas
-            </button>
-            <button onclick="changeTab('tab-materias')" id="btn-tab-materias" class="tab-btn">
-                <i class="fas fa-book-open"></i> Materias
-            </button>
-            <button onclick="changeTab('tab-apariencia')" id="btn-tab-apariencia" class="tab-btn">
-                <i class="fas fa-image"></i> Apariencia
-            </button>
-            <button onclick="changeTab('tab-excel')" id="btn-tab-excel" class="tab-btn">
-                <i class="fas fa-file-excel"></i> Cargar Excel
-            </button>
-            <button onclick="changeTab('tab-users')" id="btn-tab-users" class="tab-btn">
-                <i class="fas fa-users"></i> Alumnos
-            </button>
-            <button onclick="changeTab('tab-auditoria')" id="btn-tab-auditoria" class="tab-btn">
-                <i class="fas fa-clipboard-list"></i> Auditoría
-            </button>
-            <button onclick="changeTab('tab-imprimir')" id="btn-tab-imprimir" class="tab-btn">
-                <i class="fas fa-print"></i> Imprimir PDF
-            </button>
+    <div class="container adm-wrap">
+      <div class="adm-layout">
+        <nav class="adm-side" aria-label="Secciones del panel">
+            <div class="adm-grp">Contenido</div>
+            <button onclick="changeTab('tab-preguntas')" id="btn-tab-preguntas" class="adm-item active" title="Banco de preguntas"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /><path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /><path d="M11 6l9 0" /><path d="M11 12l9 0" /><path d="M11 18l9 0" /></svg><span>Preguntas</span></button>
+            <button onclick="changeTab('tab-materias')" id="btn-tab-materias" class="adm-item" title="Materias"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg><span>Materias</span></button>
+            <button onclick="changeTab('tab-excel')" id="btn-tab-excel" class="adm-item" title="Carga masiva desde Excel"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M8 11h8v7h-8l0 -7" /><path d="M8 15h8" /><path d="M11 11v7" /></svg><span>Carga masiva</span></button>
+            <button onclick="changeTab('tab-imprimir')" id="btn-tab-imprimir" class="adm-item" title="Imprimir PDF"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" /></svg><span>Imprimir PDF</span></button>
+            <div class="adm-grp">Personas</div>
+            <button onclick="changeTab('tab-users')" id="btn-tab-users" class="adm-item" title="Estudiantes"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg><span>Estudiantes</span></button>
+            <button onclick="changeTab('tab-auditoria')" id="btn-tab-auditoria" class="adm-item" title="Auditoría"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg><span>Auditoría</span></button>
+            <div class="adm-grp">Ajustes</div>
+            <button onclick="changeTab('tab-apariencia')" id="btn-tab-apariencia" class="adm-item" title="Apariencia"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg><span>Apariencia</span></button>
         </nav>
+        <main class="adm-main">
 
         <!-- ================================================================
              TAB: BANCO DE PREGUNTAS (CRUD)
@@ -661,7 +690,7 @@
                     <label><i class="fas fa-search"></i> Buscar texto</label>
                     <input type="text" id="filtro-buscar" placeholder="Buscar en la pregunta...">
                 </div>
-                <div style="display:flex; gap:8px; align-items:flex-end; padding-bottom:1px;">
+                <div class="crud-acciones" style="display:flex; gap:8px; align-items:flex-end; padding-bottom:1px; flex-wrap:wrap;">
                     <button id="btn-cargar-preguntas" class="btn-primary" style="padding:9px 18px; font-size:0.85rem; border-radius:7px;">
                         <i class="fas fa-sync-alt"></i> Cargar
                     </button>
@@ -693,8 +722,8 @@
         <div id="tab-materias" class="hidden">
             <h3>Gestión de Materias</h3>
             <p style="font-size: 0.85em; color: #666; margin-bottom: 10px;">
-                Las materias creadas aquí aparecen en el simulador, en el banco de preguntas, en la plantilla de Excel, en Imprimir PDF y en la asignación de alumnos.
-                Los alumnos que ya tienen materias asignadas verán la nueva materia solo cuando la marque en su ficha (pestaña Alumnos).
+                Las materias creadas aquí aparecen en el simulador, en el banco de preguntas, en la plantilla de Excel, en Imprimir PDF y en la asignación de estudiantes.
+                Los estudiantes que ya tienen materias asignadas verán la nueva materia solo cuando la marque en su ficha (pestaña Estudiantes).
             </p>
             <div id="materias-aviso" class="hidden" style="background:#fff8e1; border:1px solid #ffe08a; color:#7a5b00; padding:10px 12px; border-radius:8px; font-size:0.83rem; margin-bottom:12px;"></div>
 
@@ -758,7 +787,7 @@
 
                 <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; cursor:pointer; margin-bottom:8px;">
                     <input type="checkbox" id="mat-activa" checked style="width:15px; height:15px; accent-color:#1a73e8;">
-                    Visible para los alumnos (activa)
+                    Visible para los estudiantes (activa)
                 </label>
                 <label id="mat-regenerar-fila" class="hidden" style="display:flex; align-items:flex-start; gap:8px; font-size:0.85rem; cursor:pointer; margin-bottom:8px;">
                     <input type="checkbox" id="mat-regenerar-id" style="width:15px; height:15px; margin-top:2px; accent-color:#1a73e8;">
@@ -772,10 +801,10 @@
                 </div>
             </div>
 
-            <table>
+            <div class="adm-scroll"><table>
                 <thead><tr><th>Materia</th><th>Semestre</th><th>ID</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody id="materias-table-body"></tbody>
-            </table>
+            </table></div>
 
             <div id="materias-eliminadas" class="hidden" style="margin-top:20px; background:#f8f9fa; border-radius:8px; padding:12px 14px;">
                 <p style="font-size:0.82rem; font-weight:700; color:#5f6368; margin-bottom:8px;">Materias de la malla eliminadas</p>
@@ -832,10 +861,10 @@
         </div>
 
         <!-- ================================================================
-             TAB: ALUMNOS
+             TAB: ESTUDIANTES
              ================================================================ -->
         <div id="tab-users" class="hidden">
-            <h3>Gestión de Alumnos (CRUD)</h3>
+            <h3>Gestión de Estudiantes (CRUD)</h3>
             <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
                 <input type="email" id="edit-email" placeholder="correo@unemi.edu.ec" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ddd; margin-bottom: 10px;">
                 
@@ -854,17 +883,17 @@
                 <!-- Materias: solo visible si rol = usuario -->
                 <div id="materias-asignacion" style="margin-bottom:10px;">
                     <label style="font-size:0.82rem; font-weight:700; color:#5f6368; display:block; margin-bottom:6px; text-transform:uppercase;">Materias con acceso</label>
-                    <div id="materias-checkboxes" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:white; border:1px solid #ddd; border-radius:6px; padding:10px;">
+                    <div id="materias-checkboxes" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:white; border:1px solid #ddd; border-radius:6px; padding:10px; max-height:230px; overflow-y:auto;">
                         <!-- Se llenan dinámicamente -->
                     </div>
                 </div>
 
-                <button id="btn-update-user" class="btn-primary" style="width:100%;">Guardar / Actualizar Alumno</button>
+                <button id="btn-update-user" class="btn-primary" style="width:100%;">Guardar / Actualizar Estudiante</button>
             </div>
-            <table>
+            <div class="adm-scroll"><table>
                 <thead><tr><th>Correo</th><th>Rol</th><th>Disp.</th><th>Acciones</th></tr></thead>
                 <tbody id="user-table-body"></tbody>
-            </table>
+            </table></div>
         </div>
 
         <!-- ================================================================
@@ -873,7 +902,7 @@
         <div id="tab-auditoria" class="hidden">
             <h3>📋 Reporte de Auditoría</h3>
             <p style="font-size: 0.85em; color: #666; margin-bottom: 15px;">
-                Registro de accesos, preguntas vistas e intentos sospechosos de todos los alumnos.
+                Registro de accesos, preguntas vistas e intentos sospechosos de todos los estudiantes.
             </p>
             <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
                 <div style="flex: 1; min-width: 160px;">
@@ -891,7 +920,7 @@
                         <option value="intento_captura_pantalla">Intento captura</option>
                     </select>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button id="btn-filtrar" class="btn-primary" style="padding: 8px 16px; font-size: 0.85rem;">🔍 Filtrar</button>
                     <button id="btn-exportar-excel" class="btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">📥 Exportar Excel</button>
                     <button id="btn-limpiar-filtros" class="btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">✖ Limpiar filtros</button>
@@ -899,7 +928,7 @@
                 </div>
             </div>
             <div id="auditoria-resumen" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px;"></div>
-            <div style="overflow-x: auto;">
+            <div class="adm-scroll">
                 <table id="tabla-auditoria">
                     <thead>
                         <tr>
@@ -916,7 +945,6 @@
             </div>
             <p id="auditoria-count" style="font-size: 0.8rem; color: #888; margin-top: 10px; text-align: right;"></p>
         </div>
-    </div>
 
         <!-- TAB: IMPRIMIR PDF -->
         <div id="tab-imprimir" class="hidden">
@@ -971,6 +999,9 @@
                 <div id="pdf-content" style="background:white;border:1px solid #e0e0e0;border-radius:10px;padding:40px;font-family:Georgia,serif;line-height:1.6;box-shadow:0 2px 12px rgba(0,0,0,0.06);"></div>
             </div>
         </div>
+        </main>
+      </div>
+    </div>
 
     <!-- ================================================================
          MODAL: AGREGAR / EDITAR PREGUNTA
@@ -1235,7 +1266,7 @@
         }
 
         // "materias" contiene TODAS las materias (activas e inactivas) para que el administrador
-        // pueda cargar preguntas de una materia nueva antes de activarla para los alumnos.
+        // pueda cargar preguntas de una materia nueva antes de activarla para los estudiantes.
         let materias = MATERIAS_RESPALDO.map(m => ({ ...m }));
         let materiasEliminadas = [];   // materias de la malla que se quitaron (se pueden restaurar)
         let materiasFirestoreOk = true;
@@ -1310,7 +1341,13 @@
                 }
                 document.getElementById('admin-name').innerText = (user.displayName || user.email).toUpperCase();
                 document.getElementById('admin-email').innerText = user.email;
-                document.getElementById('admin-iniciales').innerText = (user.displayName || user.email).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+                {
+                    const partes = String(user.displayName || user.email).split('@')[0].trim().split(/\s+/).filter(Boolean);
+                    const seg = partes.length >= 4 ? partes[2] : partes[1];
+                    document.getElementById('admin-iniciales').innerText = (((partes[0] || '?')[0]) + (seg ? seg[0] : '')).toUpperCase();
+                    const foto = document.getElementById('header-avatar');
+                    if (user.photoURL) { foto.onerror = () => foto.classList.add('hidden'); foto.onload = () => foto.classList.remove('hidden'); foto.src = user.photoURL; }
+                }
                 refrescarMaterias();
             } else {
                 window.location.href = 'index.html';
@@ -2233,7 +2270,7 @@
                     <td>${activa ? '<span style="color:#188038; font-weight:600;">Activa</span>' : '<span style="color:#b06000; font-weight:600;">Inactiva</span>'}</td>
                     <td style="white-space:nowrap;">
                         <button class="btn-edit" onclick="editarMateria('${escapeHtml(m.id)}')" title="Editar"><i class="fas fa-pen"></i></button>
-                        <button class="btn-secondary" onclick="alternarMateria('${escapeHtml(m.id)}')" title="${activa ? 'Ocultar a los alumnos' : 'Mostrar a los alumnos'}">${activa ? 'Desactivar' : 'Activar'}</button>
+                        <button class="btn-secondary" onclick="alternarMateria('${escapeHtml(m.id)}')" title="${activa ? 'Ocultar a los estudiantes' : 'Mostrar a los estudiantes'}">${activa ? 'Desactivar' : 'Activar'}</button>
                         <button class="btn-delete" onclick="eliminarMateria('${escapeHtml(m.id)}')" title="Eliminar"><i class="fas fa-trash"></i></button>
                     </td>
                 </tr>`;
@@ -2252,8 +2289,8 @@
             }
         }
 
-        // Cambia el ID de una materia en las fichas de alumnos que la tienen asignada
-        async function reemplazarMateriaEnAlumnos(idViejo, idNuevo) {
+        // Cambia el ID de una materia en las fichas de estudiantes que la tienen asignada
+        async function reemplazarMateriaEnEstudiantes(idViejo, idNuevo) {
             try {
                 const snap = await getDocs(collection(db, 'usuarios_seguros'));
                 for (const d of snap.docs) {
@@ -2263,7 +2300,7 @@
                         await updateDoc(doc(db, 'usuarios_seguros', d.id), { materias: nueva });
                     }
                 }
-            } catch (e) { console.warn('No se pudieron actualizar las fichas de alumnos:', e); }
+            } catch (e) { console.warn('No se pudieron actualizar las fichas de estudiantes:', e); }
         }
 
         document.getElementById('btn-guardar-materia').onclick = async () => {
@@ -2331,10 +2368,10 @@
                 await setDoc(doc(db, 'config_materias', id), datos, { merge: true });
                 if (!portadaNueva && !portadaHeredada && quitarPortada) { try { await deleteDoc(refPortada); } catch (_) {} }
 
-                if (cambiaId) {   // quitar el registro anterior y actualizar las fichas de alumnos
+                if (cambiaId) {   // quitar el registro anterior y actualizar las fichas de estudiantes
                     try { await deleteDoc(doc(db, 'config_materias', idEdicion, 'recursos', 'portada')); } catch (_) {}
                     await deleteDoc(doc(db, 'config_materias', idEdicion));
-                    await reemplazarMateriaEnAlumnos(idEdicion, id);
+                    await reemplazarMateriaEnEstudiantes(idEdicion, id);
                 }
                 await refrescarMaterias();
                 limpiarFormMateria();
@@ -2773,7 +2810,7 @@
                     </td>`;
                 body.appendChild(tr);
             });
-            if (snap.empty) body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px;">No hay alumnos registrados.</td></tr>';
+            if (snap.empty) body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px;">No hay estudiantes registrados.</td></tr>';
         }
 
         window.prepareEdit = async (email) => {
@@ -2805,7 +2842,7 @@
                 title: '¿Resetear dispositivos?',
                 html: `<p style="color:#444;">Se eliminarán <strong>todos los dispositivos registrados</strong> de:<br>
                        <code style="background:#f0f2f5;padding:4px 10px;border-radius:6px;font-size:0.9rem;">${email}</code></p>
-                       <p style="color:#888;font-size:0.85rem;margin-top:10px;">El alumno podrá volver a registrar hasta el límite permitido desde cero.</p>`,
+                       <p style="color:#888;font-size:0.85rem;margin-top:10px;">El estudiante podrá volver a registrar hasta el límite permitido desde cero.</p>`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: '<i class="fas fa-rotate-right"></i> Sí, resetear',
@@ -2820,7 +2857,7 @@
                         icon: 'success',
                         title: '¡Dispositivos reseteados!',
                         html: `<p>Los dispositivos de <strong>${email}</strong> han sido borrados.</p>
-                               <p style="color:#888;font-size:0.85rem;">El alumno puede volver a ingresar desde sus dispositivos normalmente.</p>`,
+                               <p style="color:#888;font-size:0.85rem;">El estudiante puede volver a ingresar desde sus dispositivos normalmente.</p>`,
                         timer: 3000,
                         showConfirmButton: false
                     });
@@ -2833,7 +2870,7 @@
 
         document.getElementById('btn-update-user').onclick = async () => {
             const email = document.getElementById('edit-email').value.trim().toLowerCase();
-            if (!email) return Swal.fire('Atención', 'Escribe el correo del alumno.', 'warning');
+            if (!email) return Swal.fire('Atención', 'Escribe el correo del estudiante.', 'warning');
             const rol = document.getElementById('edit-rol').value;
             const maxDisp = parseInt(document.getElementById('edit-limit').value);
 

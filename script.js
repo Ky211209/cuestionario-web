@@ -2472,7 +2472,8 @@ async function registrarIntentoExamen(correctas, porcentaje) {
 
 let histDatos = [];                    // todos los intentos leídos (más recientes primero)
 let histCargado = false;
-let histTab = 'mio';
+let histTab = 'todos';            // alcance de la vista Exámenes: 'todos' | 'mio'
+let histVista = 'resumen';        // resumen | examenes | estudiantes | materias
 let histErrorCarga = '';
 
 async function cargarHistorial(forzar) {
@@ -2717,25 +2718,68 @@ function histHtmlProgreso() {
     </div>`;
 }
 
+// Vista Estudiantes: una tarjeta por alumno
+function histHtmlEstudiantes() {
+    if (!histDatos.length) return '<p class="hist-vacio">Aún no hay exámenes registrados.</p>';
+    const m = new Map();
+    histDatos.forEach(r => {
+        const e = m.get(r.email) || { email: r.email, nombre: r.nombre || r.email, n: 0, suma: 0, apr: 0, ultimo: 0 };
+        e.n++; e.suma += r.porcentaje || 0; if ((r.porcentaje || 0) >= UMBRAL_APROBADO) e.apr++; e.ultimo = Math.max(e.ultimo, r.fechaMs || 0);
+        m.set(r.email, e);
+    });
+    const lista = [...m.values()].map(e => ({ ...e, prom: e.suma / e.n })).sort((a, b) => b.prom - a.prom);
+    return `<div class="est-grid">${lista.map(e => `<button type="button" class="est-card" data-est="${escHtml(e.email)}" title="Ver los exámenes de ${escHtml(e.nombre)}">
+            <span class="h-anillo est-anillo">${histAnillo(e.prom, 64, 6)}<b>${Math.round(e.prom)}</b></span>
+            <span class="est-info"><strong>${escHtml(e.nombre)}</strong>
+                <small>${e.n} examen${e.n !== 1 ? 'es' : ''} · ${e.apr} aprobado${e.apr !== 1 ? 's' : ''}</small>
+                <small>Último: ${histRelativo(e.ultimo)}</small></span>
+            <i class="fas fa-chevron-right est-ir"></i>
+        </button>`).join('')}</div>`;
+}
+
+// Vista Materias: promedio y aprobación por materia
+function histHtmlMaterias() {
+    if (!histDatos.length) return '<p class="hist-vacio">Aún no hay exámenes registrados.</p>';
+    const m = new Map();
+    histDatos.forEach(r => {
+        const x = m.get(r.materiaId) || { id: r.materiaId, nombre: r.materia || r.materiaId, n: 0, suma: 0, apr: 0, est: new Set() };
+        x.n++; x.suma += r.porcentaje || 0; if ((r.porcentaje || 0) >= UMBRAL_APROBADO) x.apr++; x.est.add(r.email);
+        m.set(r.materiaId, x);
+    });
+    const lista = [...m.values()].map(x => ({ ...x, prom: x.suma / x.n })).sort((a, b) => b.prom - a.prom);
+    return `<div class="mat-lista">${lista.map(x => `<button type="button" class="mat-fila" data-mat-ir="${escHtml(x.id)}" style="--mat:${histColorMateria(x.id)}">
+            <span class="mat-info"><strong>${escHtml(x.nombre)}</strong>
+                <small>${x.n} examen${x.n !== 1 ? 'es' : ''} · ${x.est.size} estudiante${x.est.size !== 1 ? 's' : ''} · aprobación ${histPct((x.apr / x.n) * 100)}</small></span>
+            <span class="mat-barra"><i style="width:${Math.round(x.prom)}%"></i></span>
+            <b class="mat-prom">${Math.round(x.prom)}<small>%</small></b>
+            <i class="fas fa-chevron-right est-ir"></i>
+        </button>`).join('')}</div>`;
+}
+
 function pintarHistorial() {
-    const progreso = histTab === 'progreso';
-    document.querySelectorAll('#historial-screen .hist-tab').forEach(b => b.classList.toggle('active', b.dataset.htab === histTab));
-    document.getElementById('hist-filtros').classList.toggle('hidden', progreso);
+    document.querySelectorAll('#historial-screen .hist-nav').forEach(b => b.classList.toggle('active', b.dataset.hview === histVista));
+    document.querySelectorAll('#historial-screen .hist-alc').forEach(b => b.classList.toggle('active', b.dataset.alc === histTab));
+    const esEx = histVista === 'examenes';
+    document.getElementById('hist-filtros').classList.toggle('hidden', !esEx);
 
     const cont = document.getElementById('hist-contenido');
     const res = document.getElementById('hist-resumen');
-    if (histErrorCarga) { res.innerHTML = ''; document.getElementById('hist-chips').innerHTML = ''; cont.innerHTML = `<p class="hist-vacio hist-error"><i class="fas fa-triangle-exclamation"></i> ${escHtml(histErrorCarga)}</p>`; return; }
+    const chips = document.getElementById('hist-chips');
+    if (histErrorCarga) { res.innerHTML = ''; chips.innerHTML = ''; cont.innerHTML = `<p class="hist-vacio hist-error"><i class="fas fa-triangle-exclamation"></i> ${escHtml(histErrorCarga)}</p>`; return; }
     if (!histCargado) return;
 
-    if (progreso) {
-        document.getElementById('hist-chips').innerHTML = '';
+    if (histVista === 'resumen') {
+        chips.innerHTML = '';
         res.innerHTML = histHtmlResumen(histDatos, 'Promedio general');
-        cont.innerHTML = histHtmlProgreso();
+        cont.innerHTML = histHtmlProgreso() + (histDatos.length ? '<div class="h-mas"><button type="button" class="hist-btn" data-hview-ir="examenes"><i class="fas fa-list-check"></i> <span>Ver todos los exámenes</span></button></div>' : '');
         return;
     }
+    if (histVista === 'estudiantes') { chips.innerHTML = ''; res.innerHTML = ''; cont.innerHTML = histHtmlEstudiantes(); return; }
+    if (histVista === 'materias') { chips.innerHTML = ''; res.innerHTML = ''; cont.innerHTML = histHtmlMaterias(); return; }
+
     histPintarChips();
     const filas = histFiltrados();
-    res.innerHTML = histHtmlResumen(filas, histTab === 'mio' ? 'Su promedio' : 'Promedio general');
+    res.innerHTML = histHtmlResumen(filas, histTab === 'mio' ? 'Su promedio' : 'Promedio de lo mostrado');
     cont.innerHTML = histHtmlLista(filas);
 }
 
@@ -2776,13 +2820,17 @@ async function exportarHistorial() {
 
 (function conectarHistorial() {
     const scr = document.getElementById('historial-screen');
-    scr.querySelector('.hist-seg').addEventListener('click', (e) => {
-        const b = e.target.closest('.hist-tab');
+    const ir = (vista) => { histVista = vista; histLimite = HIST_PASO; pintarHistorial(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    document.getElementById('hist-side').addEventListener('click', (e) => {
+        const b = e.target.closest('.hist-nav');
         if (!b) return;
-        histTab = b.dataset.htab;
-        histMateria = '';
-        histLimite = HIST_PASO;
-        pintarHistorial();
+        if (b.dataset.hview === 'examenes') { histMateria = ''; document.getElementById('hist-texto').value = ''; }
+        ir(b.dataset.hview);
+    });
+    scr.querySelector('.hist-alcance').addEventListener('click', (e) => {
+        const b = e.target.closest('.hist-alc');
+        if (!b) return;
+        histTab = b.dataset.alc; histMateria = ''; histLimite = HIST_PASO; pintarHistorial();
     });
     document.getElementById('hist-chips').addEventListener('click', (e) => {
         const b = e.target.closest('.h-chip');
@@ -2794,6 +2842,12 @@ async function exportarHistorial() {
     // abrir / cerrar el detalle de un intento
     document.getElementById('hist-contenido').addEventListener('click', (e) => {
         if (e.target.closest('#hist-mas')) { histLimite += HIST_PASO; pintarHistorial(); return; }
+        const vi = e.target.closest('[data-hview-ir]');
+        if (vi) { histMateria = ''; document.getElementById('hist-texto').value = ''; ir(vi.dataset.hviewIr); return; }
+        const est = e.target.closest('[data-est]');
+        if (est) { histTab = 'todos'; histMateria = ''; document.getElementById('hist-texto').value = est.dataset.est; ir('examenes'); return; }
+        const mt = e.target.closest('[data-mat-ir]');
+        if (mt) { histTab = 'todos'; histMateria = mt.dataset.matIr; document.getElementById('hist-texto').value = ''; ir('examenes'); return; }
         const cab = e.target.closest('.h-fila-cab');
         if (!cab) return;
         const fila = cab.closest('.h-fila');

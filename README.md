@@ -2,7 +2,7 @@
 Aplicación web para cuestionarios con restricción de IP.
 
 
-## Historial de evaluaciones (solo administradora)
+## Panel de resultados (solo administradora)
 
 Cada examen terminado se guarda en la colección `historial_intentos` de Firestore
 (correo, nombre, materia, puntaje, correctas, total, duración, fecha y estado).
