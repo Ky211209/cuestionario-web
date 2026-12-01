@@ -3594,7 +3594,8 @@
                     <div class="pj-nom"><strong>${escapeHtml(p.nombre || '')}</strong>${p.activo === false ? '<small> (inactivo)</small>' : ''}</div>
                     <label class="pj-sw" title="Activo / inactivo"><input type="checkbox" data-acc="activo" ${p.activo !== false ? 'checked' : ''}><span></span></label>
                     <button type="button" class="pj-b" data-acc="voltear" title="Voltear la imagen">Voltear</button>
-                    <button type="button" class="pj-b" data-acc="cambiar" title="Cambiar imagen o nombre">Cambiar</button>
+                    <button type="button" class="pj-b" data-acc="nombre" title="Editar el nombre">Nombre</button>
+                    <button type="button" class="pj-b" data-acc="cambiar" title="Reemplazar la imagen (también permite editar el nombre)">Cambiar</button>
                     <button type="button" class="pj-b pj-del" data-acc="eliminar" title="Eliminar">Eliminar</button>
                 </div>`).join('');
         }
@@ -3669,6 +3670,14 @@
                     const c = pjVoltear(pjACanvas(im, im.height));
                     await updateDoc(doc(db, 'personajes', id), { img: pjCodificar(c) });
                     registrarAdmin('personaje_editado', `${p.nombre}: volteado`);
+                    await cargarPersonajesAdmin();
+                } else if (b.dataset.acc === 'nombre') {
+                    const r = await Swal.fire({ title: 'Editar nombre', input: 'text', inputValue: p.nombre || '', inputAttributes: { maxlength: 24 }, showCancelButton: true, confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8',
+                        inputValidator: (v) => (!v || !v.trim()) ? 'Escriba un nombre' : null });
+                    if (!r.isConfirmed) return;
+                    const nuevo = r.value.trim().slice(0, 24);
+                    await updateDoc(doc(db, 'personajes', id), { nombre: nuevo });
+                    registrarAdmin('personaje_editado', `${p.nombre} → ${nuevo}`);
                     await cargarPersonajesAdmin();
                 } else if (b.dataset.acc === 'cambiar') {
                     const f = document.getElementById('pj-file'); f.value = ''; f.dataset.modo = 'cambiar:' + id; f.click();
