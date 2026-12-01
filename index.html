@@ -27,6 +27,7 @@
         </div>
         <nav id="top-tabs" class="top-tabs hidden" aria-label="Secciones">
             <button type="button" class="top-tab active" data-view="materias"><i class="fas fa-book-open"></i><span>Materias</span></button>
+            <button type="button" class="top-tab" id="tab-batallas" data-view="batallas"><i class="fas fa-hand-fist"></i><span>Duelo</span></button>
             <button type="button" class="top-tab hidden" id="tab-historial" data-view="historial"><i class="fas fa-clock-rotate-left"></i><span>Resultados</span></button>
             <a class="top-tab hidden" id="tab-admin" href="admin.html"><i class="fas fa-user-shield"></i><span>Admin</span></a>
         </nav>
@@ -178,6 +179,8 @@
     </div>
 
     <!-- Historial de evaluaciones: solo lo ve la administradora -->
+    <div class="container hidden" id="batallas-screen"></div>
+
     <div class="container hidden" id="historial-screen">
         <div class="hist-head">
             <div>

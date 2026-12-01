@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
     <style>
@@ -817,7 +818,24 @@
             body.dark .aud-borrar { border-color: #6b2a27; color: #f28b82; } body.dark .aud-borrar:hover { background: #2a1717; }
             body.dark .aud-chip { filter: brightness(1.55) saturate(1.1); }
             body.dark .aud-rol { background: #2d2552; color: #c3b0ff; } }
-    </style>
+    
+        .pj-barra { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .pj-lista { display: grid; gap: 8px; max-width: 640px; }
+        .pj-fila { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid #e2e8f2; border-radius: 10px; background: #fff; }
+        .pj-fila img { height: 64px; width: 48px; object-fit: contain; background: repeating-conic-gradient(#e8ecf3 0 25%, #fff 0 50%) 0 0 / 14px 14px; border-radius: 6px; }
+        .pj-nom { flex: 1; } .pj-nom small { color: #888; }
+        .pj-b { border: 1px solid #d5dbe6; background: #fff; border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: #34456a; }
+        .pj-b:hover { border-color: #1a73e8; color: #1a73e8; } .pj-del:hover { border-color: #d33; color: #d33; }
+        .pj-sw { position: relative; width: 38px; height: 20px; }
+        .pj-sw input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; z-index: 1; }
+        .pj-sw span { position: absolute; inset: 0; border-radius: 10px; background: #c3cad8; transition: background .2s; }
+        .pj-sw span:after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; }
+        .pj-sw input:checked + span { background: #1D9E75; } .pj-sw input:checked + span:after { left: 20px; }
+        .pj-prev { background: repeating-conic-gradient(#e8ecf3 0 25%, #fff 0 50%) 0 0 / 16px 16px; border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+        .pj-prev img { max-height: 240px; max-width: 100%; }
+        body.dark .pj-fila { background: #16213a; border-color: #26344d; color: #e7edf7; }
+        body.dark .pj-b { background: #1c2b47; border-color: #2f4a78; color: #b4c0d6; }
+</style>
 </head>
 <body>
     <script>try{if(localStorage.getItem('qz_tema')==='dark')document.body.classList.add('dark');}catch(e){}</script>
@@ -852,6 +870,7 @@
             <button onclick="changeTab('tab-materias')" id="btn-tab-materias" class="adm-item" title="Materias"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg><span>Materias</span></button>
             <button onclick="changeTab('tab-excel')" id="btn-tab-excel" class="adm-item" title="Carga masiva desde Excel"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M8 11h8v7h-8l0 -7" /><path d="M8 15h8" /><path d="M11 11v7" /></svg><span>Carga masiva</span></button>
             <button onclick="changeTab('tab-imprimir')" id="btn-tab-imprimir" class="adm-item" title="Imprimir PDF"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4" /></svg><span>Imprimir PDF</span></button>
+            <button onclick="changeTab('tab-personajes')" id="btn-tab-personajes" class="adm-item" title="Personajes del Duelo"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg><span>Personajes</span></button>
             <div class="adm-grp">Personas</div>
             <button onclick="changeTab('tab-users')" id="btn-tab-users" class="adm-item" title="Estudiantes"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg><span>Estudiantes</span></button>
             <button onclick="changeTab('tab-auditoria')" id="btn-tab-auditoria" class="adm-item" title="Auditoría"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg><span>Auditoría</span></button>
@@ -1115,6 +1134,20 @@
         <!-- ================================================================
              TAB: AUDITORÍA
              ================================================================ -->
+        <div id="tab-personajes" class="hidden">
+            <h3>Personajes del Duelo</h3>
+            <p style="font-size: 0.85em; color: #666; margin-bottom: 15px;">
+                Estos son los personajes que los estudiantes pueden elegir en el Duelo. Use imágenes propias o con licencia libre:
+                PNG con fondo transparente, de cuerpo completo y mirando hacia la derecha. Se ajustan solas a 512 px de alto.
+            </p>
+            <div class="pj-barra">
+                <button type="button" class="btn-primary" id="pj-subir">Subir imagen</button>
+                <button type="button" class="btn-cancelar" id="pj-zip">Descargar todos</button>
+                <input type="file" id="pj-file" accept="image/png,image/jpeg,image/webp" class="hidden">
+            </div>
+            <div id="pj-lista" class="pj-lista"><p style="color:#888">Cargando…</p></div>
+        </div>
+
         <div id="tab-auditoria" class="hidden">
             <h3>Auditoría</h3>
             <p style="font-size: 0.85em; color: #666; margin-bottom: 15px;">
@@ -1603,6 +1636,7 @@
                     if (user.photoURL) { foto.onerror = () => foto.classList.add('hidden'); foto.onload = () => foto.classList.remove('hidden'); foto.src = user.photoURL; }
                 }
                 refrescarMaterias();
+                if (location.hash === '#personajes' && !window.__hashPj) { window.__hashPj = true; changeTab('tab-personajes'); }
                 if (!window.__adminLogueado) { window.__adminLogueado = true; registrarAdmin('panel_admin_abierto', 'Ingresó al panel de administración'); }
             } else {
                 window.location.href = 'index.html';
@@ -3171,7 +3205,7 @@
                             onmouseout="this.style.background='#e8f0fe';this.style.color='#1a73e8';">
                             <i class="fas fa-rotate-right"></i> Reset
                         </button>
-                        <button onclick="window.confirmDelete('${d.id}')" class="btn-delete" title="Eliminar"><i class="fas fa-trash"></i></button>
+                        <button onclick="window.confirmDelete('${d.id}')" class="btn-delete" title="Eliminar">Eliminar</button>
                     </td>`;
                 body.appendChild(tr);
             });
@@ -3283,6 +3317,12 @@
             cambio_tema:                 { cat: 'acceso',    label: 'Cambio de tema' },
             panel_admin_abierto:         { cat: 'acceso',    label: 'Ingreso al panel' },
             ver_pregunta:                { cat: 'estudio',   label: 'Vio pregunta' },
+            batalla_creada:              { cat: 'estudio',   label: 'Creó duelo' },
+            batalla_unida:               { cat: 'estudio',   label: 'Se unió a duelo' },
+            batalla_terminada:           { cat: 'estudio',   label: 'Terminó duelo' },
+            personaje_subido:            { cat: 'admin', label: 'Subió personaje' },
+            personaje_editado:           { cat: 'admin', label: 'Editó personaje' },
+            personaje_eliminado:         { cat: 'admin', label: 'Eliminó personaje' },
             examen_iniciado:             { cat: 'estudio',   label: 'Inició examen' },
             examen_terminado:            { cat: 'estudio',   label: 'Terminó examen' },
             perder_foco:                 { cat: 'seguridad', label: 'Perdió el foco' },
@@ -3499,15 +3539,172 @@
             }
         };
 
+
+        // ================================================================
+        //  PERSONAJES DE LAS BATALLAS
+        //  Las imágenes se reducen a 512 px de alto y se guardan en Firestore (colección "personajes").
+        // ================================================================
+        const PJ_ALTO = 512;
+        let pjDatos = [];
+
+        function pjLeerArchivo(file) {
+            return new Promise((res, rej) => {
+                const fr = new FileReader();
+                fr.onload = () => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('imagen')); im.src = fr.result; };
+                fr.onerror = () => rej(new Error('lectura'));
+                fr.readAsDataURL(file);
+            });
+        }
+        function pjACanvas(im, alto = PJ_ALTO) {
+            const esc = Math.min(1, alto / im.height);
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.width * esc)); c.height = Math.max(1, Math.round(im.height * esc));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            return c;
+        }
+        function pjVoltear(c) {
+            const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+            const x = o.getContext('2d'); x.translate(o.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0);
+            return o;
+        }
+        // WebP conserva la transparencia y pesa poco; si el navegador no lo admite cae a PNG. Debe caber en un documento (< 900 KB).
+        function pjCodificar(c) {
+            let alto = c.height, canvas = c;
+            for (let i = 0; i < 5; i++) {
+                let url = canvas.toDataURL('image/webp', 0.85);
+                if (!url.startsWith('data:image/webp')) url = canvas.toDataURL('image/png');
+                if (url.length < 900000) return url;
+                alto = Math.round(alto * 0.75);
+                const o = document.createElement('canvas'); o.height = alto; o.width = Math.round(c.width * alto / c.height);
+                o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); canvas = o;
+            }
+            throw new Error('La imagen es demasiado pesada');
+        }
+
+        async function cargarPersonajesAdmin() {
+            const caja = document.getElementById('pj-lista');
+            try {
+                const snap = await getDocs(collection(db, 'personajes'));
+                pjDatos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.orden || 0) - (b.orden || 0));
+            } catch (e) { caja.innerHTML = '<p style="color:#c62828">No se pudieron leer los personajes. Revise las reglas de Firestore (colección personajes).</p>'; return; }
+            if (!pjDatos.length) { caja.innerHTML = '<p style="color:#888">Todavía no hay personajes. Mientras tanto, los estudiantes ven siluetas temporales. Suba el primero con "Subir imagen".</p>'; return; }
+            caja.innerHTML = pjDatos.map(p => `
+                <div class="pj-fila" data-id="${p.id}">
+                    <img src="${p.img}" alt="">
+                    <div class="pj-nom"><strong>${escapeHtml(p.nombre || '')}</strong>${p.activo === false ? '<small> (inactivo)</small>' : ''}</div>
+                    <label class="pj-sw" title="Activo / inactivo"><input type="checkbox" data-acc="activo" ${p.activo !== false ? 'checked' : ''}><span></span></label>
+                    <button type="button" class="pj-b" data-acc="voltear" title="Voltear la imagen">Voltear</button>
+                    <button type="button" class="pj-b" data-acc="cambiar" title="Cambiar imagen o nombre">Cambiar</button>
+                    <button type="button" class="pj-b pj-del" data-acc="eliminar" title="Eliminar">Eliminar</button>
+                </div>`).join('');
+        }
+
+        // Ventana de vista previa: elegir nombre, voltear y confirmar
+        async function pjVentana(canvasInicial, nombreInicial, titulo) {
+            let canvas = canvasInicial;
+            const r = await Swal.fire({
+                title: titulo,
+                html: `<div class="pj-prev"><img id="pj-prev-img" alt=""></div>
+                       <input id="pj-nombre" class="swal2-input" maxlength="24" placeholder="Nombre del personaje" value="${escapeHtml(nombreInicial || '')}">
+                       <button type="button" id="pj-flip" class="btn-cancelar" style="margin-top:6px">Voltear</button>
+                       <p style="font-size:.8rem;color:#777;margin-top:8px">El personaje debe mirar hacia la derecha.</p>`,
+                showCancelButton: true, confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8',
+                didOpen: () => {
+                    const img = document.getElementById('pj-prev-img');
+                    const pintar = () => { img.src = canvas.toDataURL('image/png'); };
+                    pintar();
+                    document.getElementById('pj-flip').onclick = () => { canvas = pjVoltear(canvas); pintar(); };
+                },
+                preConfirm: () => {
+                    const n = document.getElementById('pj-nombre').value.trim();
+                    if (!n) { Swal.showValidationMessage('Escriba un nombre'); return false; }
+                    return n;
+                }
+            });
+            return r.isConfirmed ? { nombre: r.value, canvas } : null;
+        }
+
+        async function pjSubirNuevo(file) {
+            try {
+                const im = await pjLeerArchivo(file);
+                const r = await pjVentana(pjACanvas(im), file.name.replace(/\.[^.]+$/, '').slice(0, 24), 'Nuevo personaje');
+                if (!r) return;
+                const img = pjCodificar(r.canvas);
+                const orden = pjDatos.reduce((m, p) => Math.max(m, p.orden || 0), 0) + 1;
+                const ref = await addDoc(collection(db, 'personajes'), { nombre: r.nombre, img, activo: true, orden, creado: Date.now() });
+                registrarAdmin('personaje_subido', r.nombre);
+                await cargarPersonajesAdmin();
+            } catch (e) { Swal.fire({ icon: 'error', title: 'No se pudo subir', text: e.message || 'Revise la imagen e inténtelo de nuevo.', confirmButtonColor: '#1a73e8' }); }
+        }
+
+        document.getElementById('pj-subir').onclick = () => { const f = document.getElementById('pj-file'); f.value = ''; f.dataset.modo = 'nuevo'; f.click(); };
+        document.getElementById('pj-file').onchange = async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            if (e.target.dataset.modo === 'nuevo') await pjSubirNuevo(file);
+            else if (e.target.dataset.modo.startsWith('cambiar:')) await pjCambiarImagen(e.target.dataset.modo.slice(8), file);
+        };
+
+        async function pjCambiarImagen(id, file) {
+            const p = pjDatos.find(x => x.id === id); if (!p) return;
+            try {
+                const im = await pjLeerArchivo(file);
+                const r = await pjVentana(pjACanvas(im), p.nombre, 'Cambiar imagen');
+                if (!r) return;
+                await updateDoc(doc(db, 'personajes', id), { nombre: r.nombre, img: pjCodificar(r.canvas) });
+                registrarAdmin('personaje_editado', r.nombre);
+                await cargarPersonajesAdmin();
+            } catch (e) { Swal.fire({ icon: 'error', title: 'No se pudo cambiar', text: e.message, confirmButtonColor: '#1a73e8' }); }
+        }
+
+        document.getElementById('pj-lista').addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-acc]'); if (!b) return;
+            const fila = b.closest('.pj-fila'); const id = fila.dataset.id; const p = pjDatos.find(x => x.id === id); if (!p) return;
+            try {
+                if (b.dataset.acc === 'activo') {
+                    await updateDoc(doc(db, 'personajes', id), { activo: b.checked });
+                    registrarAdmin('personaje_editado', `${p.nombre}: ${b.checked ? 'activado' : 'desactivado'}`);
+                    await cargarPersonajesAdmin();
+                } else if (b.dataset.acc === 'voltear') {
+                    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = p.img; });
+                    const c = pjVoltear(pjACanvas(im, im.height));
+                    await updateDoc(doc(db, 'personajes', id), { img: pjCodificar(c) });
+                    registrarAdmin('personaje_editado', `${p.nombre}: volteado`);
+                    await cargarPersonajesAdmin();
+                } else if (b.dataset.acc === 'cambiar') {
+                    const f = document.getElementById('pj-file'); f.value = ''; f.dataset.modo = 'cambiar:' + id; f.click();
+                } else if (b.dataset.acc === 'eliminar') {
+                    const c = await Swal.fire({ icon: 'warning', title: `¿Eliminar a ${p.nombre}?`, text: 'Si solo quiere ocultarlo, desactívelo con el interruptor.', showCancelButton: true, confirmButtonText: 'Eliminar', cancelButtonText: 'Cancelar', confirmButtonColor: '#d33' });
+                    if (!c.isConfirmed) return;
+                    await deleteDoc(doc(db, 'personajes', id));
+                    registrarAdmin('personaje_eliminado', p.nombre);
+                    await cargarPersonajesAdmin();
+                }
+            } catch (err) { Swal.fire({ icon: 'error', title: 'No se pudo completar', text: err.message, confirmButtonColor: '#1a73e8' }); }
+        });
+
+        document.getElementById('pj-zip').onclick = async () => {
+            if (!pjDatos.length) { Swal.fire({ icon: 'info', title: 'No hay personajes para descargar', confirmButtonColor: '#1a73e8' }); return; }
+            if (typeof JSZip === 'undefined') { Swal.fire({ icon: 'error', title: 'No se cargó el compresor', text: 'Revise su conexión y recargue la página.', confirmButtonColor: '#1a73e8' }); return; }
+            const zip = new JSZip();
+            pjDatos.forEach((p, i) => {
+                const m = /^data:image\/(\w+);base64,(.*)$/.exec(p.img || ''); if (!m) return;
+                const nombre = (p.nombre || 'personaje' + i).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'personaje' + i;
+                zip.file(`${nombre}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`, m[2], { base64: true });
+            });
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'personajes.zip'; a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        };
+
         // ================================================================
         //  NAVEGACIÓN DE TABS
         // ================================================================
         window.changeTab = (id) => {
-            ['tab-preguntas', 'tab-materias', 'tab-apariencia', 'tab-excel', 'tab-users', 'tab-auditoria', 'tab-imprimir'].forEach(t => {
+            ['tab-preguntas', 'tab-materias', 'tab-apariencia', 'tab-excel', 'tab-users', 'tab-auditoria', 'tab-imprimir', 'tab-personajes'].forEach(t => {
                 document.getElementById(t).classList.toggle('hidden', t !== id);
             });
             // Actualizar botones activos
-            ['btn-tab-preguntas', 'btn-tab-materias', 'btn-tab-apariencia', 'btn-tab-excel', 'btn-tab-users', 'btn-tab-auditoria', 'btn-tab-imprimir'].forEach(b => {
+            ['btn-tab-preguntas', 'btn-tab-materias', 'btn-tab-apariencia', 'btn-tab-excel', 'btn-tab-users', 'btn-tab-auditoria', 'btn-tab-imprimir', 'btn-tab-personajes'].forEach(b => {
                 document.getElementById(b).classList.remove('active');
             });
             document.getElementById(`btn-tab-${id.replace('tab-', '')}`).classList.add('active');
@@ -3516,6 +3713,7 @@
             if (id === 'tab-apariencia') cargarFondoActual();
             if (id === 'tab-users') loadUsers();
             if (id === 'tab-auditoria') cargarAuditoria();
+            if (id === 'tab-personajes') cargarPersonajesAdmin();
         };
 
 

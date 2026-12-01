@@ -1,0 +1,1 @@
+Coloque aquí los PNG de los personajes (ver personajes.js).

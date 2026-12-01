@@ -2400,15 +2400,43 @@ function configurarPestanasSuperiores(esAdmin) {
 function ocultarPestanasSuperiores() {
     document.getElementById('top-tabs').classList.add('hidden');
     document.getElementById('historial-screen').classList.add('hidden');
+    document.getElementById('batallas-screen').classList.add('hidden');
     vistaActual = 'materias';
+}
+
+// Puente para el módulo de batallas (batallas.js se carga solo al abrir esa pestaña)
+window.QZ = {
+    get db() { return db; },
+    usuario: () => ({ email: currentUserEmail, nombre: currentUserName }),
+    materias: () => materiasMenu,
+    acceso: (tipo, detalle) => registrarAcceso(tipo, detalle)
+};
+let modBatallas = null;
+async function cargarBatallas() {
+    if (!modBatallas) modBatallas = await import('./batallas.js');
+    return modBatallas;
 }
 
 function mostrarVista(vista) {
     if (vista === 'historial' && currentUserEmail !== ADMIN_EMAIL) vista = 'materias';   // solo administradora
     if (hayQuizActivo()) return;                                                         // en un examen/estudio no se cambia de vista
+    if (vistaActual === 'batallas' && vista !== 'batallas') {
+        if (modBatallas && modBatallas.activa()) {                                       // no se sale en medio de una batalla
+            Swal.fire({ icon: 'info', title: 'Duelo en curso', text: 'Termina el duelo antes de cambiar de sección.', confirmButtonColor: '#1a73e8' });
+            return;
+        }
+        if (modBatallas) modBatallas.cerrar();
+    }
     vistaActual = vista;
     document.getElementById('setup-screen').classList.toggle('hidden', vista !== 'materias');
+    document.getElementById('batallas-screen').classList.toggle('hidden', vista !== 'batallas');
     document.getElementById('historial-screen').classList.toggle('hidden', vista !== 'historial');
+    if (vista === 'batallas') {
+        cargarBatallas().then(m => m.abrir(window.QZ)).catch(e => {
+            console.error('Batallas:', e);
+            document.getElementById('batallas-screen').innerHTML = '<p style="padding:24px;text-align:center">No se pudo cargar la sección de duelos. Recarga la página e inténtalo de nuevo.</p>';
+        });
+    }
     document.querySelectorAll('#top-tabs .top-tab[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === vista));
     if (vista === 'historial') abrirHistorial();
     window.scrollTo(0, 0);
@@ -2487,7 +2515,7 @@ async function cargarHistorial(forzar) {
     cont.innerHTML = '<p class="hist-vacio"><i class="fas fa-spinner fa-spin"></i> Cargando historial…</p>';
     try {
         const snap = await getDocs(query(collection(db, COLECCION_HISTORIAL), orderBy('fechaMs', 'desc'), limit(2000)));
-        histDatos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        histDatos = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.modo !== 'batalla');   // las batallas no cuentan como exámenes
         histErrorCarga = '';
         histCargado = true;
     } catch (e) {
