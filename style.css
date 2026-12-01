@@ -1345,3 +1345,59 @@ body.dark .rk-top { background: color-mix(in srgb, var(--brand) 16%, var(--card-
     .mat-fila { grid-template-columns: minmax(0, 1fr) 54px 12px; }
     .mat-barra { display: none; }
 }
+
+/* ==========================================================
+   Ventana "Acerca de"
+   ========================================================== */
+.ab-ov { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(15, 30, 55, 0.5); align-items: center; justify-content: center; padding: 16px; }
+.ab-ov.abierto { display: flex; }
+body.ab-abierto { overflow: hidden; }
+.ab-modal { width: min(820px, 100%); max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 24px 60px rgba(15, 30, 55, 0.35); text-align: left; animation: abIn 0.22s ease; }
+@keyframes abIn { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ab-hero { display: flex; align-items: center; gap: 14px; padding: 22px 24px; background: #185FA5; color: #fff; border-radius: 18px 18px 0 0; position: relative; }
+.ab-logo { width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.18); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ab-hero-txt b { display: block; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+.ab-hero-txt span { font-size: 0.88rem; opacity: 0.88; }
+.ab-ver { margin-left: auto; padding: 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.ab-x { border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ab-x:hover { background: rgba(255, 255, 255, 0.3); }
+.ab-cols { display: grid; grid-template-columns: 1fr 1.15fr 1.25fr; gap: 22px; padding: 22px 24px 10px; }
+.ab-cols h4 { font-size: 0.9rem; font-weight: 800; color: #1a73e8; margin: 0 0 8px; }
+.ab-cols p, .ab-cols li { font-size: 0.86rem; color: #5d6c84; line-height: 1.55; margin: 0; }
+.ab-cols ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.ab-mail { display: inline-block; margin-top: 8px; font-size: 0.86rem; font-weight: 700; color: #1a73e8; text-decoration: none; overflow-wrap: anywhere; }
+@media (min-width: 641px) { .ab-mail { white-space: nowrap; font-size: 0.82rem; } }
+.ab-mail:hover { text-decoration: underline; }
+.ab-pie { display: flex; justify-content: flex-end; padding: 10px 24px 20px; }
+.ab-cerrar { border: 0; border-radius: 10px; padding: 9px 22px; background: #1a73e8; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; font-family: inherit; }
+.ab-cerrar:hover { background: #1765cc; }
+@media (max-width: 640px) {
+    .ab-cols { grid-template-columns: 1fr; gap: 16px; }
+    .ab-hero { flex-wrap: wrap; padding: 18px; }
+    .ab-ver { margin-left: 0; }
+    .ab-x { position: absolute; top: 12px; right: 12px; }
+}
+body.dark .ab-modal { background: #162033; }
+body.dark .ab-cols h4, body.dark .ab-mail { color: #7fb0ff; }
+body.dark .ab-cols p, body.dark .ab-cols li { color: #b4c0d6; }
+body.dark .ab-hero { background: #0C447C; }
+
+/* ==========================================================
+   Resultados detallados: correctas como fichas, incorrectas en lista limpia
+   ========================================================== */
+.res-seccion { text-align: left; margin: 0 0 18px; }
+.res-etq { font-size: 0.8rem; font-weight: 700; color: #6b7a90; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.03em; }
+.res-fichas { display: flex; flex-wrap: wrap; gap: 6px; }
+.res-ficha { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; background: #e8f6ee; color: #1e7e34; font-weight: 700; font-size: 0.85rem; }
+.res-ficha i { font-size: 0.7rem; }
+.res-vacio { font-size: 0.88rem; color: #8a97ad; margin: 0; }
+.res-lista { border-top: 1px solid #e6eaf0; }
+.res-fila { display: flex; gap: 12px; padding: 14px 2px; border-bottom: 1px solid #e6eaf0; align-items: flex-start; }
+.res-fila-num { display: flex; align-items: center; gap: 5px; min-width: 3em; font-weight: 800; color: var(--ink); flex-shrink: 0; }
+.res-fila-num i { color: #e03131; font-size: 0.95rem; }
+body.dark .res-etq { color: #9fb0c8; }
+body.dark .res-ficha { background: #123226; color: #7fd6a0; }
+body.dark .res-lista, body.dark .res-fila { border-color: #2a3a58; }
+@media (max-width: 700px) {
+    .res-fila { gap: 8px; }
+}

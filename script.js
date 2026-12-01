@@ -464,8 +464,10 @@ function armarExamenPorBloques(preguntas, bloques) {
 // Para selección múltiple aplica crédito parcial: (aciertos - errores) / total de correctas, mínimo 0.
 function evaluarRespuesta(question, respuestaUsuario) {
     if (esPreguntaTexto(question)) {
-        const u = normalizarRespuestaEscrita(respuestaUsuario);
-        const ok = u !== '' && question.respuestas_aceptadas.some(a => normalizarRespuestaEscrita(a) === u);
+        const estricto = question.sensible_mayusculas === true;   // la respuesta debe respetar mayúsculas/minúsculas
+        const norm = (t) => estricto ? String(t === null || t === undefined ? '' : t).trim().replace(/\s+/g, ' ') : normalizarRespuestaEscrita(t);
+        const u = norm(respuestaUsuario);
+        const ok = u !== '' && question.respuestas_aceptadas.some(a => norm(a) === u);
         return { esCorrectaExacta: ok, puntaje: ok ? 1 : 0 };
     }
     if (esPreguntaDesplegables(question)) {
@@ -1753,7 +1755,6 @@ function finalizarExamen() {
 // 7. RESULTADOS DETALLADOS
 // Cuadrícula en columnas, en el mismo orden de las preguntas y repartida en páginas.
 // Correctas: solo el número con un visto verde. Incorrectas: X roja, tu respuesta y la correcta (letra + contenido).
-const RESULTADOS_POR_PAGINA = 20;
 
 // "B) contenido" de cada opción indicada (soporta una imagen como contenido de la opción)
 function htmlOpcionesConContenido(q, indices) {
@@ -1791,8 +1792,26 @@ function mostrarResultadosDetallados(correctas) {
     actualizarNavegador();   // oculta el panel de navegación
 
     const total = questions.length;
-    const paginas = Math.max(1, Math.ceil(total / RESULTADOS_POR_PAGINA));
-    let pagina = 1;
+    const okIdx = [], malIdx = [];
+    for (let i = 0; i < total; i++) {
+        (evaluarRespuesta(questions[i], selectedAnswers[i]).esCorrectaExacta ? okIdx : malIdx).push(i);
+    }
+
+    const fichas = okIdx.length
+        ? okIdx.map(i => `<span class="res-ficha" title="Pregunta ${i + 1}: correcta"><i class="fas fa-check"></i>${i + 1}</span>`).join('')
+        : '<span class="res-vacio">Ninguna por ahora.</span>';
+
+    const filas = malIdx.map(i => {
+        const q = questions[i];
+        return `<div class="res-fila">
+            <div class="res-fila-num"><i class="fas fa-xmark"></i>${i + 1}</div>
+            <div class="res-mal-cuerpo">
+                ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
+                <p class="res-pregunta">${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
+                ${htmlDetalleIncorrecta(q, selectedAnswers[i])}
+            </div>
+        </div>`;
+    }).join('');
 
     container.innerHTML = `
         <div style="text-align:left;"><button onclick="volverAlMenu()" class="btn-back-menu"><i class="fas fa-home"></i> Volver al Menú</button></div>
@@ -1804,72 +1823,16 @@ function mostrarResultadosDetallados(correctas) {
             <p style="color:#666;">Correctas: ${correctas} / ${total}</p>
             ${htmlResumenBloques()}
         </div>
-        <div class="res-pager" id="res-pager-top"></div>
-        <div id="detailed-results" class="res-grid"></div>
-        <div class="res-pager" id="res-pager-bottom"></div>
+        <div class="res-seccion">
+            <p class="res-etq">Correctas (${okIdx.length})</p>
+            <div class="res-fichas">${fichas}</div>
+        </div>
+        <div class="res-seccion">
+            <p class="res-etq">Para revisar (${malIdx.length})</p>
+            ${malIdx.length ? `<div class="res-lista" id="detailed-results">${filas}</div>` : '<p class="res-vacio">No tuvo respuestas incorrectas.</p>'}
+        </div>
         <button onclick="volverAlMenu()" class="btn-primary" style="margin-top:20px;">Volver al Menú</button>
     `;
-
-    const resultsDiv = document.getElementById('detailed-results');
-
-    function pintarPaginador() {
-        let html = '';
-        if (paginas > 1) {
-            html += `<button type="button" class="res-pg-nav" data-p="${pagina - 1}" ${pagina === 1 ? 'disabled' : ''} aria-label="Página anterior"><i class="fas fa-chevron-left"></i></button>`;
-            for (let p = 1; p <= paginas; p++) {
-                const desde = (p - 1) * RESULTADOS_POR_PAGINA + 1;
-                const hasta = Math.min(p * RESULTADOS_POR_PAGINA, total);
-                html += `<button type="button" class="res-pg ${p === pagina ? 'activa' : ''}" data-p="${p}" title="Preguntas ${desde} a ${hasta}">${p}</button>`;
-            }
-            html += `<button type="button" class="res-pg-nav" data-p="${pagina + 1}" ${pagina === paginas ? 'disabled' : ''} aria-label="Página siguiente"><i class="fas fa-chevron-right"></i></button>`;
-        }
-        document.getElementById('res-pager-top').innerHTML = html;
-        document.getElementById('res-pager-bottom').innerHTML = html;
-    }
-
-    function pintarPagina() {
-        const desde = (pagina - 1) * RESULTADOS_POR_PAGINA;
-        const hasta = Math.min(desde + RESULTADOS_POR_PAGINA, total);
-        resultsDiv.innerHTML = '';
-        for (let idx = desde; idx < hasta; idx++) {
-            const q = questions[idx];
-            const userAnswer = selectedAnswers[idx];
-            const { esCorrectaExacta } = evaluarRespuesta(q, userAnswer);
-            const item = document.createElement('div');
-            if (esCorrectaExacta) {
-                item.className = 'res-item res-ok';
-                item.innerHTML = `<span class="res-num">${idx + 1}</span><i class="fas fa-circle-check res-icono"></i>`;
-                item.title = `Pregunta ${idx + 1}: correcta`;
-            } else {
-                item.className = 'res-item res-mal';
-                item.innerHTML = `
-                    <div class="res-mal-cab">
-                        <span class="res-num">${idx + 1}</span>
-                        <i class="fas fa-circle-xmark res-icono"></i>
-                    </div>
-                    <div class="res-mal-cuerpo">
-                        ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
-                        <p class="res-pregunta">${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
-                        ${htmlDetalleIncorrecta(q, userAnswer)}
-                    </div>`;
-            }
-            resultsDiv.appendChild(item);
-        }
-        pintarPaginador();
-    }
-
-    container.querySelectorAll('.res-pager').forEach(pg => pg.addEventListener('click', (e) => {
-        const b = e.target.closest('button[data-p]');
-        if (!b || b.disabled) return;
-        const p = parseInt(b.dataset.p, 10);
-        if (isNaN(p) || p < 1 || p > paginas) return;
-        pagina = p;
-        pintarPagina();
-        const cab = container.querySelector('h2');
-        if (cab && cab.scrollIntoView) cab.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }));
-
-    pintarPagina();
 }
 
 // ================================================================

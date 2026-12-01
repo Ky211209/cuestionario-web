@@ -645,6 +645,20 @@
         @media screen { #pdf-content { max-height: 68vh; overflow: auto; } }
         @media print { #pdf-content { max-height: none !important; } }
 
+
+        /* ---- Resumen de la materia (Preguntas) ---- */
+        .stat-strip { flex: 1; display: flex; align-items: center; gap: 16px; background: #fff; border: 1px solid #e3e8f0; border-radius: 14px; padding: 14px 18px; }
+        .stat-ic { width: 40px; height: 40px; border-radius: 12px; background: #e8f0fe; color: #1a73e8; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+        .stat-tit { flex: 1; min-width: 0; text-align: left; }
+        .stat-tit strong { display: block; font-size: 0.98rem; color: #14233b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stat-tit > span { font-size: 0.76rem; color: #8a97ad; }
+        .stat-bar { height: 5px; border-radius: 99px; background: #eef1f6; overflow: hidden; margin-top: 7px; }
+        .stat-bar i { display: block; height: 100%; background: #1a73e8; border-radius: 99px; }
+        .stat-sep { width: 1px; align-self: stretch; background: #e3e8f0; }
+        .stat-n { text-align: center; min-width: 74px; }
+        .stat-n b { display: block; font-size: 1.5rem; font-weight: 800; color: #14233b; line-height: 1.1; }
+        .stat-n span { font-size: 0.72rem; color: #8a97ad; text-transform: uppercase; letter-spacing: 0.03em; }
+
         @media (max-width: 860px) {
             .container.adm-wrap { width: 100%; margin: 0; padding: 0 0 0 54px; }
             .adm-layout { display: block; }
@@ -661,6 +675,10 @@
             #materias-checkboxes { grid-template-columns: 1fr !important; }
             .mat-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
             .mat-buscar input { width: 110px; }
+            .stat-strip { flex-wrap: wrap; gap: 12px; }
+            .stat-tit { flex-basis: 100%; order: -1; }
+            .stat-ic { display: none; }
+            .stat-n { flex: 1; }
             .mat-panel { width: 100%; }
             .mat-ov { z-index: 1600; }
             .crud-filtros .filtro-group { max-width: none !important; }
@@ -684,6 +702,7 @@
                 <div class="um-email" id="admin-email"></div>
                 <div class="um-sep"></div>
                 <a href="index.html" class="um-item" role="menuitem"><i class="fas fa-arrow-left"></i> Simulador</a>
+                <button type="button" class="um-item" data-acerca role="menuitem"><i class="fas fa-circle-info"></i> Acerca de</button>
                 <div class="um-sep"></div>
                 <button type="button" id="btn-admin-logout" class="um-item" role="menuitem"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
             </div>
@@ -1242,6 +1261,7 @@
         </div>
     </div>
 
+    <script src="acerca.js" defer></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -1537,20 +1557,23 @@
             // Stats
             const statsEl = document.getElementById('crud-stats');
             statsEl.style.display = 'flex';
-            statsEl.innerHTML = `
-                <div class="stat-card">
-                    <div class="stat-num">${todasLasPreguntas.length}</div>
-                    <div class="stat-label">Total en BD</div>
-                </div>
-                <div class="stat-card" style="border-left-color:#34a853;">
-                    <div class="stat-num" style="color:#34a853;">${pool.length}</div>
-                    <div class="stat-label">Solicitadas</div>
-                </div>
-                <div class="stat-card" style="border-left-color:#fbbc04;">
-                    <div class="stat-num" style="color:#856404; font-size:1rem;">${getNombreMateria(materiaActual)}</div>
-                    <div class="stat-label">Materia activa</div>
-                </div>
-            `;
+            {
+                const mObj = (typeof materias !== 'undefined' ? materias : []).find(x => x.id === materiaActual) || {};
+                const pct = todasLasPreguntas.length ? Math.round((pool.length / todasLasPreguntas.length) * 100) : 0;
+                statsEl.innerHTML = `
+                <div class="stat-strip">
+                    <span class="stat-ic"><i class="fas ${escapeHtml(mObj.icono || 'fa-book')}"></i></span>
+                    <div class="stat-tit">
+                        <strong>${getNombreMateria(materiaActual)}</strong>
+                        <span>Materia activa${mObj.semestre ? ' · ' + mObj.semestre + '.º semestre' : ''}</span>
+                        <div class="stat-bar"><i style="width:${pct}%"></i></div>
+                    </div>
+                    <span class="stat-sep"></span>
+                    <div class="stat-n"><b>${todasLasPreguntas.length}</b><span>En el banco</span></div>
+                    <span class="stat-sep"></span>
+                    <div class="stat-n"><b>${pool.length}</b><span>Mostradas</span></div>
+                </div>`;
+            }
 
             const wrap = document.getElementById('tabla-preguntas-wrap');
             const paginacionEl = document.getElementById('crud-paginacion');
@@ -2670,23 +2693,27 @@
             const idEjemplo = materiaId || 'id-de-la-materia';
             const bloquesPl = materiaId ? bloquesDeMateria(materiaId) : null;   // materia con estructura de examen
             const filas = [
-                ['materia_id', 'texto', 'opcion_0', 'opcion_1', 'opcion_2', 'opcion_3', 'respuesta', 'explicacion', 'imagen_url', 'origen'],
+                ['materia_id', 'texto', 'opcion_0', 'opcion_1', 'opcion_2', 'opcion_3', 'respuesta', 'explicacion', 'imagen_url', 'origen', 'tipo', 'ejercicios', 'mayusculas'],
                 [idEjemplo, '[EJEMPLO - borre esta fila] ¿Cuál es la capital de Ecuador?', 'Guayaquil', 'Quito', 'Cuenca', 'Loja', 1,
                     'Quito es la capital y sede del gobierno nacional.', '', bloquesPl ? bloquesPl[0].nombre : 'Geografía'],
                 [idEjemplo, '[EJEMPLO - borre esta fila] Seleccione los lenguajes de programación:', 'Python', 'HTML', 'JavaScript', 'Word', '0;2',
-                    'Python y JavaScript son lenguajes de programación; HTML es un lenguaje de marcado.', '', '']
+                    'Python y JavaScript son lenguajes de programación; HTML es un lenguaje de marcado.', '', '', '', '', ''],
+                [idEjemplo, '[EJEMPLO - borre esta fila] Escriba el inverso multiplicativo de 2 en mód 27.', null, null, null, null, '14',
+                    'Se busca x tal que 2·x mod 27 = 1.', '', '', 'texto', '', ''],
+                [idEjemplo, '[EJEMPLO - borre esta fila] Realice los siguientes ejercicios (elija el resultado de cada uno):', '0', '1', '25', null, null,
+                    'Resultado de multiplicar y tomar el residuo.', '', '', 'desplegables', '5*5 mod 50 => 25 | 5*5 mod 24 => 1 | 5*5 mod 25 => 0', '']
             ];
             // Con una materia elegida: 200 filas con materia_id ya rellenado (las filas sin datos se ignoran al importar)
             if (materiaId && bloquesPl) {
                 // Materia con bloques: 50 filas por materia, con la columna "origen" ya rellenada
                 bloquesPl.forEach(b => {
-                    for (let i = 0; i < 50; i++) filas.push([materiaId, null, null, null, null, null, null, null, null, b.nombre]);
+                    for (let i = 0; i < 50; i++) filas.push([materiaId, null, null, null, null, null, null, null, null, b.nombre, null, null, null]);
                 });
             } else if (materiaId) {
-                for (let i = 0; i < 200; i++) filas.push([materiaId, null, null, null, null, null, null, null, null, null]);
+                for (let i = 0; i < 200; i++) filas.push([materiaId, null, null, null, null, null, null, null, null, null, null, null, null]);
             }
             const wsPreguntas = XLSX.utils.aoa_to_sheet(filas);
-            wsPreguntas['!cols'] = [{ wch: 26 }, { wch: 60 }, { wch: 28 }, { wch: 28 }, { wch: 28 }, { wch: 28 }, { wch: 12 }, { wch: 50 }, { wch: 40 }, { wch: 34 }];
+            wsPreguntas['!cols'] = [{ wch: 26 }, { wch: 60 }, { wch: 28 }, { wch: 28 }, { wch: 28 }, { wch: 28 }, { wch: 12 }, { wch: 50 }, { wch: 40 }, { wch: 34 }, { wch: 16 }, { wch: 60 }, { wch: 12 }];
 
             const wsInstrucciones = XLSX.utils.aoa_to_sheet([
                 ['INSTRUCCIONES PARA CARGAR PREGUNTAS - QuizEli'],
@@ -2703,7 +2730,10 @@
                     ? '8. origen (OBLIGATORIO en esta materia): la materia a la que pertenece la pregunta. Ya viene rellenado en bloques de 50 filas; si agrega más filas, copie el nombre exacto (ver hoja "Materias"). El examen sortea las preguntas según este valor.'
                     : '8. origen (opcional): materia de donde viene la pregunta (ej. Minería de Datos). Se muestra como etiqueta en el banco de preguntas. Si queda vacío, no se asigna etiqueta.'],
                 ['9. Si en la misma materia ya existe una pregunta con el mismo texto, se actualizan sus opciones, respuesta y explicación (se conserva su etiqueta de origen si no escribe otra).'],
-                ['10. No cambie los nombres de las columnas ni el orden de las hojas: "Preguntas" debe ser la primera.']
+                ['10. tipo (opcional): deje vacío para opción múltiple (lo normal). Escriba "texto" para que el estudiante ESCRIBA la respuesta, o "desplegables" para que elija en listas desplegables.'],
+                ['    tipo "texto": no necesita opciones. En "respuesta" escriba la respuesta correcta; si hay varias formas válidas, sepárelas con | (ej. 14 | catorce). Se ignoran tildes, mayúsculas y espacios de más. Si la respuesta DEBE ir en mayúsculas, escriba SI en la columna "mayusculas".'],
+                ['    tipo "desplegables": en opcion_0 a opcion_3 escriba los valores de la lista (mínimo 2, ej. 0, 1, 25). En "ejercicios" escriba un ejercicio por cada lista con el formato  enunciado => valor correcto, separados por | (ej. 5*5 mod 50 => 25 | 5*5 mod 24 => 1). "respuesta" se deja vacía.'],
+                ['11. No cambie los nombres de las columnas ni el orden de las hojas: "Preguntas" debe ser la primera.']
             ]);
             wsInstrucciones['!cols'] = [{ wch: 150 }];
 
@@ -2735,22 +2765,62 @@
         const esFilaVacia = (f) => CAMPOS_PREGUNTA.every(c => celdaVacia(f[c]));
         const esFilaEjemplo = (f) => String(f.texto || '').trim().toUpperCase().startsWith('[EJEMPLO');
 
+        // ---- Tipos de pregunta en el Excel: vacío = opción múltiple, "texto" = respuesta escrita, "desplegables" ----
+        function tipoDeFila(f) {
+            const t = String(f.tipo === undefined || f.tipo === null ? '' : f.tipo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+            if (t === '' || t === 'normal' || t === 'opcion multiple' || t === 'multiple') return 'normal';
+            if (t === 'texto' || t === 'escrita' || t === 'escribir' || t === 'respuesta escrita') return 'texto';
+            if (t === 'desplegables' || t === 'desplegable' || t === 'lista' || t === 'listas') return 'desplegables';
+            return null;
+        }
+        function listaDesplegableFila(f) {
+            return ['opcion_0', 'opcion_1', 'opcion_2', 'opcion_3'].map(c => celdaVacia(f[c]) ? '' : String(f[c]).trim()).filter(Boolean);
+        }
+        function parsearEjerciciosFila(celda, lista) {
+            const partes = String(celda).split('|').map(x => x.trim()).filter(Boolean);
+            if (partes.length === 0) return { error: 'la columna "ejercicios" está vacía.' };
+            const ejercicios = [];
+            for (const p of partes) {
+                const pos = p.lastIndexOf('=>');
+                if (pos < 0) return { error: `en "ejercicios" falta "=>" en: ${p}` };
+                const enunciado = p.slice(0, pos).trim();
+                const resp = p.slice(pos + 2).trim();
+                const idx = lista.indexOf(resp);
+                if (!enunciado) return { error: `en "ejercicios" falta el enunciado en: ${p}` };
+                if (idx < 0) return { error: `en "ejercicios", "${resp}" no está entre los valores de la lista (${lista.join(', ')}).` };
+                ejercicios.push({ texto: enunciado, respuesta: idx });
+            }
+            return { ejercicios };
+        }
+
         function validarEstructuraExcel(data) {
             if (!data || data.length === 0) return { valido: false, mensaje: 'El archivo no tiene preguntas para cargar.' };
-            const requeridos = ['materia_id', 'texto', 'opcion_0', 'opcion_1', 'opcion_2', 'opcion_3', 'respuesta'];
             const idsValidos = new Set(materias.map(m => m.id));
             const desconocidos = new Set();
             for (let i = 0; i < data.length; i++) {
                 const fila = data[i];
                 const nFila = fila.__fila || (i + 2);
+                const tipoFila = tipoDeFila(fila);
+                if (tipoFila === null) return { valido: false, mensaje: `Fila ${nFila}: el valor de "tipo" (${fila.tipo}) no es válido. Déjelo vacío, o escriba "texto" o "desplegables".` };
+                fila.__tipo = tipoFila;
+                const requeridos = tipoFila === 'texto' ? ['materia_id', 'texto', 'respuesta']
+                    : tipoFila === 'desplegables' ? ['materia_id', 'texto', 'ejercicios']
+                    : ['materia_id', 'texto', 'opcion_0', 'opcion_1', 'opcion_2', 'opcion_3', 'respuesta'];
                 for (const campo of requeridos) {
                     if (!(campo in fila) || celdaVacia(fila[campo])) {
                         return { valido: false, mensaje: `Fila ${nFila}: Falta el campo "${campo}".` };
                     }
                 }
-                const resp = String(fila.respuesta).trim();
-                if (!/^[0-3](\s*[,;]\s*[0-3])*$/.test(resp)) {
-                    return { valido: false, mensaje: `Fila ${nFila}: el valor de "respuesta" (${resp}) no es válido. Use 0, 1, 2 o 3 (0=A, 1=B, 2=C, 3=D), o varios separados por punto y coma (ej. 0;2). Si escribió 0,2 en Excel, pudo convertirse en decimal: use 0;2.` };
+                if (tipoFila === 'desplegables') {
+                    const lista = listaDesplegableFila(fila);
+                    if (lista.length < 2) return { valido: false, mensaje: `Fila ${nFila}: un desplegable necesita al menos 2 valores en opcion_0, opcion_1, ...` };
+                    const r = parsearEjerciciosFila(fila.ejercicios, lista);
+                    if (r.error) return { valido: false, mensaje: `Fila ${nFila}: ${r.error}` };
+                } else if (tipoFila === 'normal') {
+                    const resp = String(fila.respuesta).trim();
+                    if (!/^[0-3](\s*[,;]\s*[0-3])*$/.test(resp)) {
+                        return { valido: false, mensaje: `Fila ${nFila}: el valor de "respuesta" (${resp}) no es válido. Use 0, 1, 2 o 3 (0=A, 1=B, 2=C, 3=D), o varios separados por punto y coma (ej. 0;2). Si escribió 0,2 en Excel, pudo convertirse en decimal: use 0;2.` };
+                    }
                 }
                 const id = String(fila.materia_id).trim();
                 if (!idsValidos.has(id)) desconocidos.add(id);
@@ -2824,14 +2894,26 @@
                     if (!snap.empty) { ref = doc(db, rutaPreguntas, snap.docs[0].id); actualizadas++; origenPrevio = snap.docs[0].data().origen || null; }
                     else { ref = doc(db, rutaPreguntas, `p_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`); nuevas++; }
                     const imgUrlExcel = p.imagen_url ? p.imagen_url.toString().trim() : '';
-                    // Columna "respuesta": un número (0-3) para opción única, o varios separados por coma/punto y coma
-                    // para selección múltiple (ej. "0;2").
-                    const indicesRespuesta = p.respuesta.toString().split(/[,;]/)
-                        .map(s => parseInt(s.trim()))
-                        .filter(n => !isNaN(n))
-                        .sort((a, b) => a - b);
-                    const respuestaFinal = indicesRespuesta.length > 1 ? indicesRespuesta : (indicesRespuesta[0] ?? parseInt(p.respuesta));
-                    const datosExcel = { texto: textoPregunta, opciones: [p.opcion_0.toString().trim(), p.opcion_1.toString().trim(), p.opcion_2.toString().trim(), p.opcion_3.toString().trim()], respuesta: respuestaFinal, explicacion_correcta: p.explicacion ? p.explicacion.toString().trim() : "Consulte el material de estudio oficial." };
+                    const explicExcel = p.explicacion ? p.explicacion.toString().trim() : "Consulte el material de estudio oficial.";
+                    let datosExcel;
+                    if (p.__tipo === 'texto') {
+                        const aceptadas = String(p.respuesta).split('|').map(x => x.trim()).filter(Boolean);
+                        datosExcel = { texto: textoPregunta, tipo: 'texto', opciones: [], respuestas_aceptadas: aceptadas, respuesta_texto: aceptadas[0], explicacion_correcta: explicExcel };
+                        if (String(p.mayusculas || '').trim().toUpperCase().startsWith('S')) datosExcel.sensible_mayusculas = true;
+                    } else if (p.__tipo === 'desplegables') {
+                        const lista = listaDesplegableFila(p);
+                        const { ejercicios } = parsearEjerciciosFila(p.ejercicios, lista);
+                        datosExcel = { texto: textoPregunta, tipo: 'desplegables', opciones: lista, opciones_lista: lista, ejercicios, respuesta: ejercicios.map(e => e.respuesta), explicacion_correcta: explicExcel };
+                    } else {
+                        // Columna "respuesta": un número (0-3) para opción única, o varios separados por coma/punto y coma
+                        // para selección múltiple (ej. "0;2").
+                        const indicesRespuesta = p.respuesta.toString().split(/[,;]/)
+                            .map(s => parseInt(s.trim()))
+                            .filter(n => !isNaN(n))
+                            .sort((x, y) => x - y);
+                        const respuestaFinal = indicesRespuesta.length > 1 ? indicesRespuesta : (indicesRespuesta[0] ?? parseInt(p.respuesta));
+                        datosExcel = { texto: textoPregunta, opciones: [p.opcion_0.toString().trim(), p.opcion_1.toString().trim(), p.opcion_2.toString().trim(), p.opcion_3.toString().trim()], respuesta: respuestaFinal, explicacion_correcta: explicExcel };
+                    }
                     if (imgUrlExcel) datosExcel.imagen_url = imgUrlExcel;
                     const origenExcel = (p.origen !== undefined && p.origen !== null) ? p.origen.toString().trim() : '';
                     if (origenExcel) datosExcel.origen = origenExcel;
