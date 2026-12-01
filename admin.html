@@ -596,6 +596,55 @@
         .adm-scroll table { margin-top: 0; }
         .adm-scroll thead th, #tabla-auditoria thead th { position: sticky; top: 0; z-index: 1; background: #f1f6fe; }
 
+
+        /* ---- Materias: tarjetas + panel lateral ---- */
+        .mat-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+        .mat-cab > div:first-child { flex: 1; min-width: 260px; }
+        .mat-desc { font-size: 0.82rem; color: #6b778c; line-height: 1.5; margin-top: 2px; }
+        .mat-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .mat-buscar { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #d9dce3; border-radius: 12px; background: #fff; color: #6b778c; height: 40px; }
+        .mat-buscar input { border: 0; outline: 0; background: transparent; font-family: inherit; font-size: 0.88rem; width: 150px; }
+        .mat-nueva { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: #1a73e8; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; font-family: inherit; box-shadow: 0 6px 14px rgba(26,115,232,0.28); }
+        .mat-nueva:hover { background: #1765cc; }
+        .mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 8px; }
+        .mat-card { display: flex; flex-direction: column; border: 1px solid #e3e8f0; border-radius: 16px; overflow: hidden; background: #fff; transition: box-shadow 0.2s, transform 0.15s; }
+        .mat-card:hover { box-shadow: 0 10px 24px rgba(26,115,232,0.13); transform: translateY(-2px); }
+        .mat-cov { position: relative; height: 104px; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; }
+        .mat-cov-ico { font-size: 2.1rem; color: rgba(255,255,255,0.92); }
+        .mat-cov.con-foto .mat-cov-ico { display: none; }
+        .mat-sem { position: absolute; left: 10px; top: 10px; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,0.92); color: #1f2d3d; font-size: 0.72rem; font-weight: 700; }
+        .mat-body { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 12px; flex: 1; }
+        .mat-nom { font-size: 0.93rem; line-height: 1.3; color: #14233b; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
+        .mat-cod { font-size: 0.72rem; color: #8a97ad; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mat-pie { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef1f6; }
+        .mat-tg { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; cursor: pointer; font-family: inherit; font-size: 0.78rem; font-weight: 700; color: #8a97ad; padding: 0; }
+        .mat-tg i { position: relative; width: 32px; height: 18px; border-radius: 99px; background: #cfd6e2; transition: background 0.2s; }
+        .mat-tg i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.2s; }
+        .mat-tg.on { color: #188038; }
+        .mat-tg.on i { background: #1a73e8; }
+        .mat-tg.on i::after { left: 16px; }
+        .mat-btns { display: flex; gap: 4px; }
+        .mat-ib { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 9px; background: #f1f4f9; color: #5d6c84; cursor: pointer; }
+        .mat-ib:hover { background: #e8f0fe; color: #1a73e8; }
+        .mat-ib-del:hover { background: #fdecea; color: #d93025; }
+        .mat-off { opacity: 0.72; }
+        .mat-off .mat-cov { filter: grayscale(0.7); }
+        .mat-vacio { grid-column: 1 / -1; text-align: center; color: #8a97ad; padding: 30px 0; }
+        .mat-ov { display: none; position: fixed; inset: 0; z-index: 1600; background: rgba(15,30,55,0.45); justify-content: flex-end; }
+        .mat-ov.abierto { display: flex; }
+        .mat-panel { width: min(520px, 100%); height: 100%; background: #fff; box-shadow: -12px 0 32px rgba(15,30,55,0.2); display: flex; flex-direction: column; overflow: hidden; animation: matPanelIn 0.22s ease; }
+        @keyframes matPanelIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .mat-panel-cab { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e3e8f0; }
+        .mat-panel-tit { font-weight: 800; font-size: 1rem; color: #14233b; }
+        .mat-cerrar { border: 0; background: #f1f4f9; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; color: #5d6c84; display: inline-flex; align-items: center; justify-content: center; }
+        .mat-cerrar:hover { background: #fdecea; color: #d93025; }
+        .mat-form { padding: 18px; overflow-y: auto; flex: 1; text-align: left; }
+        body.mat-panel-abierto { overflow: hidden; }
+        .est-filtro { display: flex; align-items: center; gap: 8px; max-width: 320px; padding: 0 12px; height: 38px; border: 1px solid #d9dce3; border-radius: 12px; margin-top: 14px; color: #6b778c; background: #fff; }
+        .est-filtro input { border: 0; outline: 0; font-family: inherit; font-size: 0.88rem; flex: 1; background: transparent; }
+        @media screen { #pdf-content { max-height: 68vh; overflow: auto; } }
+        @media print { #pdf-content { max-height: none !important; } }
+
         @media (max-width: 860px) {
             .container.adm-wrap { width: 100%; margin: 0; padding: 0 0 0 54px; }
             .adm-layout { display: block; }
@@ -610,6 +659,10 @@
             .adm-main h3 { font-size: 1.1rem; }
             .adm-scroll { max-height: 56vh; }
             #materias-checkboxes { grid-template-columns: 1fr !important; }
+            .mat-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+            .mat-buscar input { width: 110px; }
+            .mat-panel { width: 100%; }
+            .mat-ov { z-index: 1600; }
             .crud-filtros .filtro-group { max-width: none !important; }
             .crud-filtros input[type="text"] { padding: 9px 12px; border-radius: 7px; border: 1.5px solid #ddd; font-size: 0.88rem; width: 100%; }
         }
@@ -720,14 +773,23 @@
              TAB: MATERIAS
              ================================================================ -->
         <div id="tab-materias" class="hidden">
-            <h3>Gestión de Materias</h3>
-            <p style="font-size: 0.85em; color: #666; margin-bottom: 10px;">
-                Las materias creadas aquí aparecen en el simulador, en el banco de preguntas, en la plantilla de Excel, en Imprimir PDF y en la asignación de estudiantes.
-                Los estudiantes que ya tienen materias asignadas verán la nueva materia solo cuando la marque en su ficha (pestaña Estudiantes).
-            </p>
+            <div class="mat-cab">
+                <div>
+                    <h3>Gestión de Materias</h3>
+                    <p class="mat-desc">Las materias creadas aquí aparecen en el simulador, en el banco de preguntas, en la plantilla de Excel, en Imprimir PDF y en la asignación de estudiantes.
+                    Los estudiantes que ya tienen materias asignadas verán la nueva materia solo cuando la marque en su ficha (sección Estudiantes).</p>
+                </div>
+                <div class="mat-acciones">
+                    <label class="mat-buscar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6 -6"/></svg><input type="search" id="mat-buscar" placeholder="Buscar materia" autocomplete="off"></label>
+                    <button type="button" id="btn-nueva-materia" class="mat-nueva"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Nueva materia</button>
+                </div>
+            </div>
             <div id="materias-aviso" class="hidden" style="background:#fff8e1; border:1px solid #ffe08a; color:#7a5b00; padding:10px 12px; border-radius:8px; font-size:0.83rem; margin-bottom:12px;"></div>
 
-            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <div id="mat-panel-overlay" class="mat-ov">
+              <aside class="mat-panel" role="dialog" aria-modal="true" aria-labelledby="mat-titulo-form">
+                <div class="mat-panel-cab"><span class="mat-panel-tit">Materia</span><button type="button" id="btn-cerrar-panel-materia" class="mat-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6l-12 12M6 6l12 12"/></svg></button></div>
+            <div class="mat-form">
                 <input type="hidden" id="mat-id-edicion">
                 <label id="mat-titulo-form" style="font-size:0.82rem; font-weight:700; color:#5f6368; display:block; margin-bottom:8px;">Nueva materia</label>
                 <input type="text" id="mat-nombre" maxlength="80" placeholder="Nombre de la materia (ej. Redes de Computadoras)" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ddd; margin-bottom: 10px;">
@@ -801,10 +863,9 @@
                 </div>
             </div>
 
-            <div class="adm-scroll"><table>
-                <thead><tr><th>Materia</th><th>Semestre</th><th>ID</th><th>Estado</th><th>Acciones</th></tr></thead>
-                <tbody id="materias-table-body"></tbody>
-            </table></div>
+              </aside>
+            </div>
+            <div id="materias-grid" class="mat-grid"></div>
 
             <div id="materias-eliminadas" class="hidden" style="margin-top:20px; background:#f8f9fa; border-radius:8px; padding:12px 14px;">
                 <p style="font-size:0.82rem; font-weight:700; color:#5f6368; margin-bottom:8px;">Materias de la malla eliminadas</p>
@@ -890,6 +951,7 @@
 
                 <button id="btn-update-user" class="btn-primary" style="width:100%;">Guardar / Actualizar Estudiante</button>
             </div>
+            <label class="est-filtro"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6 -6"/></svg><input type="search" id="est-buscar" placeholder="Buscar estudiante por correo" autocomplete="off"></label>
             <div class="adm-scroll"><table>
                 <thead><tr><th>Correo</th><th>Rol</th><th>Disp.</th><th>Acciones</th></tr></thead>
                 <tbody id="user-table-body"></tbody>
@@ -2237,6 +2299,7 @@
             document.getElementById('mat-titulo-form').textContent = 'Nueva materia';
             document.getElementById('btn-cancelar-materia').classList.add('hidden');
             actualizarPreviewMateria();
+            cerrarPanelMateria();
         }
         document.getElementById('btn-cancelar-materia').onclick = limpiarFormMateria;
 
@@ -2252,6 +2315,31 @@
             });
         }
 
+        // ---- Panel lateral de la materia y portadas de las tarjetas ----
+        const portadasCache = new Map();
+        async function cargarPortadasTarjetas() {
+            for (const el of document.querySelectorAll('#materias-grid .mat-cov[data-pv]')) {
+                const pv = el.dataset.pv, id = el.dataset.id;
+                if (!pv) continue;
+                const clave = id + ':' + pv;
+                try {
+                    if (!portadasCache.has(clave)) {
+                        const p = await getDoc(doc(db, 'config_materias', id, 'recursos', 'portada'));
+                        portadasCache.set(clave, p.exists() ? p.data().dataUrl : null);
+                    }
+                    const url = portadasCache.get(clave);
+                    if (url) { el.style.backgroundImage = `url("${url}")`; el.classList.add('con-foto'); }
+                } catch (e) { console.warn('No se pudo leer una portada:', e); }
+            }
+        }
+        function abrirPanelMateria() { document.getElementById('mat-panel-overlay').classList.add('abierto'); document.body.classList.add('mat-panel-abierto'); }
+        function cerrarPanelMateria() { document.getElementById('mat-panel-overlay').classList.remove('abierto'); document.body.classList.remove('mat-panel-abierto'); }
+        document.getElementById('btn-nueva-materia').onclick = () => { limpiarFormMateria(); abrirPanelMateria(); setTimeout(() => matNombre.focus(), 50); };
+        document.getElementById('btn-cerrar-panel-materia').onclick = () => limpiarFormMateria();
+        document.getElementById('mat-panel-overlay').addEventListener('mousedown', (e) => { if (e.target.id === 'mat-panel-overlay') limpiarFormMateria(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('mat-panel-overlay').classList.contains('abierto')) limpiarFormMateria(); });
+        document.getElementById('mat-buscar').addEventListener('input', () => renderTablaMaterias());
+
         function renderTablaMaterias() {
             const aviso = document.getElementById('materias-aviso');
             if (!materiasFirestoreOk) {
@@ -2260,21 +2348,31 @@
             } else {
                 aviso.classList.add('hidden');
             }
-            document.getElementById('materias-table-body').innerHTML = materias.map(m => {
+            const q = (document.getElementById('mat-buscar').value || '').trim().toLowerCase();
+            const lista = materias.filter(m => !q || `${m.nombre} ${m.codigo || ''} ${m.id}`.toLowerCase().includes(q));
+            document.getElementById('materias-grid').innerHTML = lista.length ? lista.map(m => {
                 const activa = m.activa !== false;
                 const color = /^#[0-9a-fA-F]{6}$/.test(m.color || '') ? m.color : '#1a73e8';
-                return `<tr>
-                    <td><span class="materia-swatch" style="background:${color};"><i class="fas ${escapeHtml(m.icono || 'fa-book')}"></i></span>${escapeHtml(m.nombre)}${m.portada_v ? ' <i class="fas fa-image" title="Tiene imagen de portada" style="color:#5f6368; margin-left:4px;"></i>' : ''}</td>
-                    <td>${m.semestre ? m.semestre + '.º' : '—'}</td>
-                    <td><code>${escapeHtml(m.id)}</code></td>
-                    <td>${activa ? '<span style="color:#188038; font-weight:600;">Activa</span>' : '<span style="color:#b06000; font-weight:600;">Inactiva</span>'}</td>
-                    <td style="white-space:nowrap;">
-                        <button class="btn-edit" onclick="editarMateria('${escapeHtml(m.id)}')" title="Editar"><i class="fas fa-pen"></i></button>
-                        <button class="btn-secondary" onclick="alternarMateria('${escapeHtml(m.id)}')" title="${activa ? 'Ocultar a los estudiantes' : 'Mostrar a los estudiantes'}">${activa ? 'Desactivar' : 'Activar'}</button>
-                        <button class="btn-delete" onclick="eliminarMateria('${escapeHtml(m.id)}')" title="Eliminar"><i class="fas fa-trash"></i></button>
-                    </td>
-                </tr>`;
-            }).join('');
+                const idq = escapeHtml(m.id);
+                return `<article class="mat-card ${activa ? '' : 'mat-off'}">
+                    <div class="mat-cov" style="background-color:${color};" data-id="${idq}" data-pv="${m.portada_v || ''}">
+                        <i class="fas ${escapeHtml(m.icono || 'fa-book')} mat-cov-ico"></i>
+                        <span class="mat-sem">${m.semestre ? m.semestre + '.º semestre' : 'Sin semestre'}</span>
+                    </div>
+                    <div class="mat-body">
+                        <strong class="mat-nom">${escapeHtml(m.nombre)}</strong>
+                        <small class="mat-cod">${m.codigo ? escapeHtml(m.codigo) + ' · ' : ''}${idq}</small>
+                        <div class="mat-pie">
+                            <button type="button" class="mat-tg ${activa ? 'on' : ''}" onclick="alternarMateria('${idq}')" title="${activa ? 'Visible para los estudiantes. Pulse para ocultar' : 'Oculta para los estudiantes. Pulse para mostrar'}" aria-pressed="${activa}"><i></i><span>${activa ? 'Activa' : 'Oculta'}</span></button>
+                            <span class="mat-btns">
+                                <button type="button" class="mat-ib" onclick="editarMateria('${idq}')" title="Editar" aria-label="Editar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg></button>
+                                <button type="button" class="mat-ib mat-ib-del" onclick="eliminarMateria('${idq}')" title="Eliminar" aria-label="Eliminar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg></button>
+                            </span>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('') : '<p class="mat-vacio">No hay materias que coincidan.</p>';
+            cargarPortadasTarjetas();
 
             const cajaEliminadas = document.getElementById('materias-eliminadas');
             if (materiasEliminadas.length) {
@@ -2403,7 +2501,7 @@
             document.getElementById('mat-titulo-form').textContent = `Editando: ${m.nombre}`;
             document.getElementById('btn-cancelar-materia').classList.remove('hidden');
             actualizarPreviewMateria();
-            matNombre.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            abrirPanelMateria();
             matNombre.focus();
             if (m.portada_v) {   // cargar la portada actual para mostrarla en el formulario
                 try {
@@ -3193,6 +3291,19 @@
                 btn.innerHTML = '<i class="fas fa-eye"></i> Previsualizar';
             }
         };
+
+
+        // Buscador de la lista de estudiantes (filtra las filas ya cargadas)
+        (function () {
+            const cuerpo = document.getElementById('user-table-body');
+            const caja = document.getElementById('est-buscar');
+            const aplicar = () => {
+                const q = caja.value.trim().toLowerCase();
+                cuerpo.querySelectorAll('tr').forEach(tr => { tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+            };
+            caja.addEventListener('input', aplicar);
+            new MutationObserver(aplicar).observe(cuerpo, { childList: true });
+        })();
 
         // Menú de usuario: abrir / cerrar
         (function () {
