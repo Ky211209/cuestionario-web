@@ -193,6 +193,8 @@ async function crearSala() {
         const abierta = raiz.querySelector('#bt-tipo').value === 'abierta';
         const mat = Q.materias().find(m => m.id === materiaId);
         if (!materiaId) { Swal.fire({ icon: 'info', title: 'Elige una materia', confirmButtonColor: '#1a73e8' }); return; }
+        // Verificación facial antes del duelo (si el administrador la activó)
+        if (Q.puerta && !(await Q.puerta({ modo: 'juego', materiaId, materia: mat ? mat.nombre : materiaId }))) return;
 
         const snap = await getDocs(collection(db, `bancos_preguntas/${materiaId}/preguntas`));
         const aptas = preguntaAptas(snap.docs);
@@ -228,6 +230,7 @@ async function unirse(codigoCrudo) {
     const codigo = String(codigoCrudo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (codigo.length !== 5) { Swal.fire({ icon: 'info', title: 'Código incompleto', text: 'El código tiene 5 caracteres.', confirmButtonColor: '#1a73e8' }); return; }
     const yo = jugadorLocal();
+    if (Q.puerta && !(await Q.puerta({ modo: 'juego', materiaId: '', materia: 'Duelo · sala ' + codigo }))) return;
     try {
         const ref = doc(db, 'batallas', codigo);
         await runTransaction(db, async (tx) => {

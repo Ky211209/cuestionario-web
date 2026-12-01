@@ -190,6 +190,11 @@ const imgHtml = (q) => q.im ? `<img class="jg-qimg" src="${esc(q.im)}" alt="">` 
 async function iniciarJuego(id) {
     const def = JUEGOS[id];
     if (!materiaId) { Swal.fire({ icon: 'info', title: 'Elija una materia', confirmButtonColor: '#1a73e8' }); return; }
+    // Verificación facial antes de jugar (si el administrador la activó)
+    if (Q.puerta) {
+        const nom = ((Q.materias() || []).find(m => m.id === materiaId) || {}).nombre || materiaId;
+        if (!(await Q.puerta({ modo: 'juego', materiaId, materia: nom }))) { pintarHub(); return; }
+    }
     raiz.innerHTML = `<div class="jg-wrap"><p class="bt-cargando"><i class="fas fa-spinner fa-spin"></i> Preparando preguntas…</p></div>`;
     let pool;
     try { pool = await cargarBanco(materiaId); }

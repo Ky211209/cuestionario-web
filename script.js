@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, getCountFromServer, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, getCountFromServer, serverTimestamp, query, orderBy, limit, onSnapshot, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { Facial } from "./facial.js";
 
 function getDeviceId() {
     let id = localStorage.getItem('device_id');
@@ -502,6 +503,94 @@ function formatearRespuestaLegible(resp) {
 }
 
 
+// ================================================================
+// MODO MANTENIMIENTO (el administrador lo activa desde el panel; documento config_app/mantenimiento)
+// ================================================================
+let mantUnsub = null, mantData = null, mantTimer = null, mantCorreo = '', mantEsAdmin = false, mantClave = '';
+function iniciarMantenimiento(correo, esAdmin) {
+    detenerMantenimiento();
+    mantCorreo = correo; mantEsAdmin = esAdmin;
+    if (window.QZMant) window.QZMant.sincronizarReloj().then(renderMantenimiento);
+    try {
+        mantUnsub = onSnapshot(doc(db, 'config_app', 'mantenimiento'),
+            (snap) => { mantData = snap.exists() ? snap.data() : null; renderMantenimiento(); },
+            (e) => console.warn('Mantenimiento: no se pudo leer la configuración:', e.message));
+    } catch (e) { console.warn('Mantenimiento:', e); }
+    mantTimer = setInterval(renderMantenimiento, 1000);
+    const salir = document.getElementById('pm-salir');
+    if (salir) salir.onclick = () => signOut(auth).then(() => location.reload());
+}
+function detenerMantenimiento() {
+    if (mantUnsub) { mantUnsub(); mantUnsub = null; }
+    if (mantTimer) { clearInterval(mantTimer); mantTimer = null; }
+    mantData = null; mantClave = '';
+    document.body.classList.remove('mant-bloqueo');
+    ['pantalla-mantenimiento', 'mant-aviso'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+}
+function renderMantenimiento() {
+    const M = window.QZMant; if (!M) return;
+    const pant = document.getElementById('pantalla-mantenimiento'), aviso = document.getElementById('mant-aviso');
+    if (!pant || !aviso) return;
+    const vigente = M.vigente(mantData);
+    const exento = mantEsAdmin || M.exento(mantData, mantCorreo);
+    const bloquear = vigente && !exento;
+
+    aviso.classList.toggle('hidden', !(vigente && exento));
+    if (vigente && exento) aviso.textContent = mantEsAdmin ? 'Mantenimiento activo: los estudiantes no pueden entrar.' : 'Mantenimiento activo: usted tiene acceso permitido.';
+
+    pant.classList.toggle('hidden', !bloquear);
+    document.body.classList.toggle('mant-bloqueo', bloquear);
+    if (!bloquear) return;
+
+    const clave = mantData.animacion || 'engranajes';
+    if (clave !== mantClave) { document.getElementById('pm-animacion').innerHTML = M.art(clave); mantClave = clave; }
+    document.getElementById('pm-mensaje').textContent = (mantData.mensaje || '').trim() || 'Estamos aplicando una mejora al simulador. Vuelva a intentarlo en unos minutos.';
+    const wrap = document.getElementById('pm-crono-wrap');
+    const conFin = typeof mantData.finEnMs === 'number';
+    wrap.classList.toggle('hidden', !conFin);
+    if (conFin) {
+        document.getElementById('pm-crono').textContent = M.cuenta(mantData.finEnMs - M.ahora());
+        document.getElementById('pm-crono-hora').textContent = 'a las ' + M.horaEcuador(mantData.finEnMs) + ' (hora de Ecuador)';
+    }
+}
+
+
+// ================================================================
+// VERIFICACIÓN FACIAL (facial.js)
+// Puerta tras el inicio de sesión + comprobación al iniciar examen/estudio/juego + vigilancia continua.
+// Si el administrador no la activa (Admin → Verificación facial), todo funciona como antes.
+// ================================================================
+Facial.inicializar({
+    db, fs: { doc, getDoc, setDoc, addDoc, collection, query, where, getDocs, limit, serverTimestamp },
+    usuario: () => ({ email: currentUserEmail, nombre: currentUserName }),
+    get esAdmin() { return currentUserEmail === ADMIN_EMAIL; },
+    esMobil, deviceId: getDeviceId,
+    auditar: (tipo, detalle) => registrarAcceso(tipo, detalle),
+    cerrarSesion: () => { registrarAcceso('cierre_sesion').finally(() => signOut(auth).then(() => location.reload())); },
+    alCerrarSesion: (info) => cerrarSesionPorVerificacion(info)
+});
+
+// Cierre de TODA la sesión por una irregularidad de identidad: se detiene el examen, el intento queda
+// anulado en el Historial (modo examen) y se cierra la sesión de Google. El progreso del modo estudio ya está guardado.
+async function cerrarSesionPorVerificacion({ motivo, ctx, incidente }) {
+    stopTimer();
+    try { if (hayQuizActivo()) notificarExamenTerminado(); } catch (e) { /* sin extensión */ }
+    if (ctx && ctx.modo === 'examen' && !intentoRegistrado && currentUserEmail) {
+        intentoRegistrado = true;
+        try {
+            const mat = materiasMenu.find(m => m.id === currentMateria);
+            await addDoc(collection(db, COLECCION_HISTORIAL), {
+                email: currentUserEmail, nombre: currentUserName || currentUserEmail,
+                materiaId: currentMateria, materia: mat ? mat.nombre : currentMateria, modo: 'examen',
+                correctas: 0, total: questions.length, porcentaje: 0, aprobado: false,
+                anulado: true, motivoAnulacion: 'verificacion_facial:' + motivo, incidente: incidente || '',
+                duracionSeg: duracionExamenSegundos(), fechaMs: Date.now(), fecha: serverTimestamp()
+            });
+        } catch (e) { console.warn('No se pudo anular el intento en el historial:', e); }
+    }
+    try { await signOut(auth); } catch (e) { /* ya cerrada */ }
+}
+
 // 1. MANEJO DE SESIÓN
 onAuthStateChanged(auth, async (user) => {
     const adminLinkContainer = document.getElementById('admin-link-container');
@@ -568,9 +657,14 @@ onAuthStateChanged(auth, async (user) => {
         const maxDispFinal = userData?.max_dispositivos || 2;
         currentUserEmail = userEmail;
         currentUserName = user.displayName || userEmail;
+        iniciarMantenimiento(userEmail, esAdminUser);
         crearMarcaDeAgua(userEmail);
         crearOverlay();
         registrarAcceso('inicio_sesion');
+
+        // Verificación facial (si está activada): hasta que la persona pase, no se muestra nada del simulador
+        try { await Facial.puerta(); }
+        catch (e) { console.error('Verificación facial:', e); registrarAcceso('verificacion_facial_error', { detalle: String((e && e.message) || e).slice(0, 120) }); }
 
         ocultarPantallaCarga();
         document.getElementById('auth-screen').classList.add('hidden');
@@ -593,8 +687,9 @@ onAuthStateChanged(auth, async (user) => {
         actualizarAvatarUsuario(user.photoURL, currentUserName || userEmail);
 
 
-        cargarMaterias();
+        cargarMaterias().finally(() => reanudarSiCorresponde());
     } else {
+        detenerMantenimiento();
         ocultarPantallaCarga();
         document.getElementById('auth-screen').classList.remove('hidden');
         document.getElementById('setup-screen').classList.add('hidden');
@@ -1081,6 +1176,7 @@ document.getElementById('btn-start').onclick = async () => {
         }
 
         questions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const bancoPorId = new Map(questions.map(q => [q.id, q]));   // para retomar el estudio con el mismo orden de preguntas
 
         // Estado del navegador y de los bloques para este intento
         marcadas = new Set(); maxVisitado = 0; sinGuardarAvance = false; navAgrupado = false;
@@ -1139,14 +1235,14 @@ document.getElementById('btn-start').onclick = async () => {
         selectedAnswers = new Array(questions.length).fill(null);
 
         if (currentMode === "study") {
-            let savedIndex = 0;
+            let savedIndex = 0, avance = null;
             if (!sinGuardarAvance) {
                 try {
                     const pd = await getDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`));
-                    if (pd.exists()) savedIndex = pd.data().indice || 0;
+                    if (pd.exists()) { avance = pd.data(); savedIndex = avance.indice || 0; }
                 } catch(e) {}
             }
-            if (savedIndex > 0) {
+            if (savedIndex > 0 || (avance && avance.respuestas && Object.keys(avance.respuestas).length)) {
                 const result = await Swal.fire({
                     title: 'Avance Detectado',
                     html: `Tienes <strong>${savedIndex} pregunta${savedIndex!==1?'s':''}</strong> completada${savedIndex!==1?'s':''} en esta materia.<br><small style="color:#888">Sincronizado entre todos tus dispositivos</small>`,
@@ -1157,7 +1253,19 @@ document.getElementById('btn-start').onclick = async () => {
                 });
                 if (result.isDenied) return;   // vuelve al menú: no se inicia nada ni se toca el avance guardado
                 currentIndex = result.isConfirmed ? savedIndex : 0;
-                if (!result.isConfirmed) {
+                if (result.isConfirmed) {
+                    // Mismo orden de preguntas, respuestas y marcas de la vez anterior (los números azules siguen azules)
+                    const lista = reconstruirDesdeAvance(avance, bancoPorId);
+                    if (lista) {
+                        questions = lista;
+                        selectedAnswers = new Array(lista.length).fill(null);
+                        Object.entries(avance.respuestas || {}).forEach(([k, v]) => { const i = Number(k); if (i >= 0 && i < lista.length) selectedAnswers[i] = v; });
+                        marcadas = new Set((avance.marcadas || []).filter(i => i >= 0 && i < lista.length));
+                        navAgrupado = !!avance.agrupado;
+                        currentIndex = Math.min(savedIndex, lista.length - 1);
+                        maxVisitado = Math.max(currentIndex, ...Object.keys(avance.respuestas || {}).map(Number), 0);
+                    }
+                } else {
                     try { await setDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`), { indice: 0, actualizado: serverTimestamp() }); } catch(e) {}
                 }
             } else { currentIndex = 0; }
@@ -1165,13 +1273,20 @@ document.getElementById('btn-start').onclick = async () => {
             currentIndex = 0;
         }
 
+        // Verificación facial antes de comenzar (captura + comprobación). El reloj aún no corre.
+        const ctxFacial = { modo: currentMode === 'exam' ? 'examen' : 'estudio', materiaId: currentMateria,
+            materia: (materiasMenu.find(m => m.id === currentMateria) || {}).nombre || currentMateria };
+        if (Facial.activa() && !(await Facial.antesDeActividad(ctxFacial))) return;
+
         intentoRegistrado = false;
         startTimer();
         notificarExamenIniciado();
 
         document.getElementById('setup-screen').classList.add('hidden');
+        document.body.style.overflow = '';   // el panel de inicio bloqueaba el desplazamiento y nunca lo liberaba (en el celular no se podía bajar)
         document.getElementById('quiz-screen').classList.remove('hidden');
         registrarAcceso('examen_iniciado', { materia: currentMateria, modo: currentMode, detalle: `${questions.length} preguntas` });
+        if (Facial.activa()) Facial.iniciarVigilancia(ctxFacial);   // comprobación continua mientras dure la actividad
         enPantallaResultados = false;
         document.getElementById('btn-header-return').classList.remove('hidden');   // siempre visible arriba mientras se está en una materia
 
@@ -1705,6 +1820,7 @@ function selectAnswer(optionIndex) {
 function finalizarExamen() {
     notificarExamenTerminado();
     stopTimer();
+    Facial.detener();
 
     if (currentMode === "exam") {
         let correctas = 0; // preguntas totalmente correctas (para el conteo mostrado)
@@ -1748,6 +1864,7 @@ function finalizarExamen() {
             text: 'Has terminado todas las preguntas de estudio.',
             confirmButtonColor: '#1a73e8'
         }).then(async () => {
+            clearTimeout(relojGuardadoAvance);
             if (!sinGuardarAvance) { try { await setDoc(doc(db, 'progreso_estudio', `${currentUserEmail}_${currentMateria}`), { indice: 0, actualizado: serverTimestamp() }); } catch(e) {} }
             volverAlMenu();
         });
@@ -1907,6 +2024,7 @@ function actualizarNavegador() {
     if (!nav) return;
     if (!questions.length || enPantallaResultados) { nav.classList.add('hidden'); return; }
     nav.classList.remove('hidden');
+    programarGuardadoAvance();
 
     const estructurado = currentMode === 'exam' && !!bloquesExamenActivos;
     const agrupar = estructurado || navAgrupado;
@@ -2014,12 +2132,12 @@ function aplicarEstadoMinimizado(min) {
 })();
 
 // 8. TIMER
-function startTimer() {
+function startTimer(restanteInicial) {
     const display = document.getElementById('timer-display');
     const label = document.getElementById('timer-label');
 
     if (tiempoLimiteSegundos > 0) {
-        tiempoRestante = tiempoLimiteSegundos;
+        tiempoRestante = restanteInicial > 0 ? restanteInicial : tiempoLimiteSegundos;
         label.style.display = 'block';
         label.textContent = 'Tiempo restante';
         display.style.display = 'block';
@@ -2073,14 +2191,45 @@ function stopTimer() {
     if (timerInterval) clearInterval(timerInterval);
 }
 
-// 9. GUARDADO AUTOMÁTICO
+// 9. GUARDADO AUTOMÁTICO (modo estudio): índice, orden de preguntas, respuestas y marcas
+function respuestasComoMapa() {
+    const m = {};
+    selectedAnswers.forEach((v, i) => {
+        if (v === null || v === undefined) return;
+        if (Array.isArray(v) && v.every(x => x === null || x === undefined)) return;
+        m[i] = v;
+    });
+    return JSON.parse(JSON.stringify(m));   // sin "undefined" (Firestore no lo admite)
+}
+
+function reconstruirDesdeAvance(d, bancoPorId) {
+    if (!d || !Array.isArray(d.orden) || !d.orden.length) return null;
+    const lista = [];
+    for (const id of d.orden) { const q = bancoPorId.get(id); if (!q) return null; lista.push(q); }
+    if (d.agrupado && Array.isArray(d.bl)) lista.forEach((q, i) => { q._bloque = d.bl[i] || 'Otras materias'; });
+    return lista;
+}
+
+let relojGuardadoAvance = null;
 function guardarAvanceAutomatico() {
-    if (currentMode === "study" && currentUserEmail && !sinGuardarAvance) {
-        setDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`), {
-            indice: currentIndex, materia: currentMateria, usuario: currentUserEmail, actualizado: serverTimestamp()
+    clearTimeout(relojGuardadoAvance);
+    if (currentMode === "study" && currentUserEmail && !sinGuardarAvance && questions.length && !enPantallaResultados) {
+        return setDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`), {
+            indice: currentIndex, materia: currentMateria, usuario: currentUserEmail,
+            orden: questions.map(q => q.id), respuestas: respuestasComoMapa(), marcadas: [...marcadas],
+            agrupado: !!navAgrupado, bl: navAgrupado ? questions.map(q => q._bloque || '') : [],
+            actualizado: serverTimestamp()
         }).catch(e => console.warn("No se pudo guardar progreso:", e));
     }
+    return Promise.resolve();
 }
+// Guardado diferido: cada vez que cambia una respuesta o una marca (no solo al cambiar de pregunta)
+function programarGuardadoAvance() {
+    if (currentMode !== "study" || sinGuardarAvance || enPantallaResultados) return;
+    clearTimeout(relojGuardadoAvance);
+    relojGuardadoAvance = setTimeout(guardarAvanceAutomatico, 1200);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarAvanceAutomatico(); });
 
 // 10. CERRAR SESIÓN
 document.getElementById('btn-logout').onclick = () => {
@@ -2090,7 +2239,7 @@ document.getElementById('btn-logout').onclick = () => {
         icon: 'question', showCancelButton: true,
         cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8', confirmButtonText: 'Aceptar'
     }).then((result) => {
-        if (result.isConfirmed) { stopTimer(); registrarAcceso('cierre_sesion').finally(() => signOut(auth).then(() => location.reload())); }
+        if (result.isConfirmed) { stopTimer(); Facial.detener(); Promise.resolve(guardarAvanceAutomatico()).finally(() => registrarAcceso('cierre_sesion').finally(() => signOut(auth).then(() => location.reload()))); }
     });
 };
 
@@ -2225,12 +2374,13 @@ function pedirVolverAlMenu() {
         text: currentMode === "study" ? 'Tu progreso se guardará automáticamente.' : 'Perderás el progreso de este examen.',
         icon: 'warning', showCancelButton: true,
         confirmButtonColor: '#1a73e8', confirmButtonText: 'Sí, volver', cancelButtonText: 'Cancelar'
-    }).then((res) => { if (res.isConfirmed) { stopTimer(); volverAlMenu(); } });
+    }).then((res) => { if (res.isConfirmed) { stopTimer(); guardarAvanceAutomatico(); volverAlMenu(); } });
 }
 window.pedirVolverAlMenu = pedirVolverAlMenu;
 
 function volverAlMenu() {
     stopTimer();
+    Facial.detener();
     enPantallaResultados = false;
     if (hayQuizActivo()) notificarExamenTerminado();
 
@@ -2265,9 +2415,8 @@ window.volverAlMenu = volverAlMenu;
 // ACTUALIZACIÓN AUTOMÁTICA + BOTÓN "ACTUALIZAR"
 // Cada 5 minutos (y al volver a la pestaña) se compara la versión publicada
 // de index.html, script.js y style.css con la que se cargó. Si cambió:
-//   · en el menú → se actualiza sola;
-//   · resolviendo un examen/estudio → se avisa y se aplica al volver al menú
-//     (así nunca se pierde un examen en curso).
+//   · en cualquier pantalla → se actualiza sola y vuelve a la misma pregunta/sección
+//     (el avance, las respuestas y el tiempo restante se guardan antes de recargar).
 // Las preguntas y materias se leen de Firestore, por lo que siempre están al día.
 // ================================================================
 const ARCHIVOS_APP = ['index.html', 'script.js', 'style.css'];
@@ -2277,13 +2426,11 @@ let actualizacionPendiente = false;
 let ultimaRevision = Date.now();
 
 async function obtenerFirmaApp() {
+    // Se compara el CONTENIDO (no las cabeceras): los servidores de GitHub Pages a veces devuelven
+    // fechas/ETag distintos para el mismo archivo y eso producía avisos de "nueva versión" falsos.
     const partes = await Promise.all(ARCHIVOS_APP.map(async (archivo) => {
-        let r = await fetch(archivo, { method: 'HEAD', cache: 'no-store' });
+        const r = await fetch(archivo + '?_=' + Date.now(), { cache: 'no-store' });
         if (!r.ok) throw new Error(`${archivo}: HTTP ${r.status}`);
-        const etag = r.headers.get('etag'), modificado = r.headers.get('last-modified');
-        if (etag || modificado) return `${archivo}|${etag || ''}|${modificado || ''}`;
-        // Servidor sin ETag/Last-Modified: se compara el contenido
-        r = await fetch(archivo, { cache: 'no-store' });
         const txt = await r.text();
         let h = 0;
         for (let k = 0; k < txt.length; k++) h = (h * 31 + txt.charCodeAt(k)) | 0;
@@ -2299,7 +2446,13 @@ async function comprobarActualizacion() {
     try { firma = await obtenerFirmaApp(); }
     catch (e) { console.warn('No se pudo comprobar actualizaciones:', e); return 'error'; }
     if (firmaAppCargada === null) { firmaAppCargada = firma; return 'igual'; }
-    return firma !== firmaAppCargada ? 'nueva' : 'igual';
+    if (firma === firmaAppCargada) return 'igual';
+    // Posible versión nueva: se confirma con una segunda lectura para descartar respuestas inconsistentes del servidor
+    await new Promise(r => setTimeout(r, 4000));
+    try {
+        const firma2 = await obtenerFirmaApp();
+        return firma2 === firma ? 'nueva' : 'igual';
+    } catch (e) { return 'error'; }
 }
 
 // Descarga la versión nueva saltándose la caché del navegador y recarga (la sesión se conserva)
@@ -2311,10 +2464,87 @@ async function aplicarActualizacion() {
     location.reload();
 }
 
+// Guarda dónde está la persona (pregunta, respuestas, tiempo, sección) para volver exactamente ahí tras recargar
+function guardarInstantanea() {
+    try {
+        if (hayQuizActivo() && !enPantallaResultados && currentMode && questions.length) {
+            sessionStorage.setItem('qz_reanudar', JSON.stringify({
+                t: Date.now(), email: currentUserEmail, materia: currentMateria, modo: currentMode,
+                ids: questions.map(q => q.id), bl: questions.map(q => q._bloque || ''),
+                resp: respuestasComoMapa(), indice: currentIndex, marcadas: [...marcadas], maxVisitado,
+                agrupado: !!navAgrupado, sinGuardar: !!sinGuardarAvance, bloques: !!bloquesExamenActivos,
+                limite: tiempoLimiteSegundos, restante: tiempoRestante
+            }));
+        } else if (vistaActual && vistaActual !== 'materias') {
+            sessionStorage.setItem('qz_reanudar', JSON.stringify({ t: Date.now(), email: currentUserEmail, vista: vistaActual }));
+        }
+    } catch (e) { console.warn('No se pudo guardar el punto de retorno:', e); }
+}
+
+async function actualizarConservando() {
+    stopTimer();
+    if (currentMode === 'study') { try { await Promise.race([guardarAvanceAutomatico(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* sigue */ } }
+    guardarInstantanea();
+    await aplicarActualizacion();
+}
+
 function programarActualizacion() {
-    Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Nueva versión disponible',
-                text: 'Actualizando…', timer: 1500, showConfirmButton: false });
-    setTimeout(aplicarActualizacion, 1300);
+    const enQuiz = hayQuizActivo();
+    Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Actualizando…',
+                text: enQuiz ? 'Volverá a la misma pregunta en un momento.' : 'Se aplica una versión nueva.', timer: 1800, showConfirmButton: false });
+    setTimeout(actualizarConservando, 1500);
+}
+
+// Después de recargar por una actualización: vuelve a la misma pregunta / sección en que estaba
+async function reanudarSiCorresponde() {
+    let sn = null;
+    try { sn = JSON.parse(sessionStorage.getItem('qz_reanudar') || 'null'); sessionStorage.removeItem('qz_reanudar'); } catch (e) { return; }
+    if (!sn || sn.email !== currentUserEmail || Date.now() - sn.t > 5 * 60 * 1000) return;
+    if (sn.vista) { try { mostrarVista(sn.vista); } catch (e) { /* queda en el menú */ } return; }
+    try {
+        const snap = await getDocs(collection(db, `bancos_preguntas/${sn.materia}/preguntas`));
+        const porId = new Map(snap.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
+        const lista = [];
+        for (const id of sn.ids) { const q = porId.get(id); if (!q) return; lista.push(q); }   // si el banco cambió, queda en el menú
+        lista.forEach((q, i) => { if (sn.bl[i]) q._bloque = sn.bl[i]; });
+
+        currentMateria = sn.materia; currentMode = sn.modo;
+        questions = lista;
+        selectedAnswers = new Array(lista.length).fill(null);
+        Object.entries(sn.resp || {}).forEach(([k, v]) => { const i = Number(k); if (i >= 0 && i < lista.length) selectedAnswers[i] = v; });
+        marcadas = new Set(sn.marcadas || []); maxVisitado = sn.maxVisitado || 0;
+        navAgrupado = !!sn.agrupado; sinGuardarAvance = !!sn.sinGuardar;
+        bloquesExamenActivos = sn.bloques ? obtenerBloquesMateria(materiasMenu.find(x => x.id === currentMateria)) : null;
+        currentIndex = Math.min(sn.indice || 0, lista.length - 1);
+        tiempoLimiteSegundos = sn.limite || 0;
+
+        const ctx = { modo: currentMode === 'exam' ? 'examen' : 'estudio', materiaId: currentMateria,
+            materia: (materiasMenu.find(m => m.id === currentMateria) || {}).nombre || currentMateria };
+        if (Facial.activa() && !(await Facial.antesDeActividad(ctx))) return;
+
+        intentoRegistrado = false;
+        startTimer(sn.restante);
+        notificarExamenIniciado();
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.body.style.overflow = '';
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        registrarAcceso('examen_iniciado', { materia: currentMateria, modo: currentMode, detalle: `${lista.length} preguntas (reanudado tras actualizar)` });
+        if (Facial.activa()) Facial.iniciarVigilancia(ctx);
+        enPantallaResultados = false;
+        document.getElementById('btn-header-return').classList.remove('hidden');
+        renderQuestion();
+    } catch (e) { console.warn('No se pudo reanudar tras actualizar:', e); }
+}
+
+// ¿Es seguro recargar ahora? No durante un inicio de sesión, una verificación facial, un diálogo abierto,
+// los resultados de un examen ni una batalla en curso.
+function puedeActualizarAhora() {
+    if (iniciandoSesion() || Swal.isVisible()) return false;
+    const fx = document.getElementById('pantalla-facial');
+    if (fx && !fx.classList.contains('hidden') && fx.children.length) return false;
+    if (enPantallaResultados) return false;
+    if (vistaActual === 'batallas' && modBatallas && modBatallas.activa()) return false;
+    return true;
 }
 
 async function revisionAutomatica() {
@@ -2324,11 +2554,8 @@ async function revisionAutomatica() {
         const recienActualizado = Date.now() - Number(sessionStorage.getItem('ultima_actualizacion') || 0) < 60000;
         if (recienActualizado) return;                       // evita bucles de recarga
         actualizacionPendiente = true;
-        if (hayQuizActivo()) {
-            document.getElementById('update-banner').classList.remove('hidden');
-        } else if (!Swal.isVisible() && !iniciandoSesion()) {
-            programarActualizacion();
-        }
+        if (puedeActualizarAhora()) programarActualizacion();   // en cualquier pantalla: se actualiza y vuelve a donde estaba
+        else setTimeout(() => { if (actualizacionPendiente && puedeActualizarAhora()) programarActualizacion(); }, 20000);
     } else if (estado === 'igual' && !hayQuizActivo()) {
         // En el menú: mantener la lista de materias al día (sin molestar si el panel de inicio está abierto)
         const enMenu = !document.getElementById('setup-screen').classList.contains('hidden');
@@ -2349,13 +2576,12 @@ async function accionBotonActualizar() {
     }
     if (estado === 'nueva') {
         const enQuiz = hayQuizActivo();
-        const avisoQuiz = currentMode === 'study' ? 'Su progreso de estudio está guardado.' : 'Perderá el avance de este examen.';
         const r = await Swal.fire({
             icon: 'info', title: 'Nueva versión disponible',
-            text: enQuiz ? `Se recargará la página. ${avisoQuiz}` : 'Se recargará la página para aplicarla. Su sesión se mantiene.',
+            text: enQuiz ? 'Se recargará la página y volverá a esta misma pregunta, con sus respuestas.' : 'Se recargará la página para aplicarla. Su sesión se mantiene.',
             showCancelButton: true, confirmButtonText: 'Actualizar ahora', cancelButtonText: 'Más tarde', confirmButtonColor: '#1a73e8'
         });
-        if (r.isConfirmed) { stopTimer(); await aplicarActualizacion(); }
+        if (r.isConfirmed) await actualizarConservando();
         return;
     }
     if (!hayQuizActivo()) await refrescarListaMaterias(true);
@@ -2409,8 +2635,27 @@ window.QZ = {
     get db() { return db; },
     usuario: () => ({ email: currentUserEmail, nombre: currentUserName }),
     materias: () => materiasMenu,
-    acceso: (tipo, detalle) => registrarAcceso(tipo, detalle)
+    acceso: (tipo, detalle) => registrarAcceso(tipo, detalle),
+    // Comprobación facial antes de un juego; mientras dure, la vigilancia continua queda activa
+    puerta: async (ctx) => {
+        if (!Facial.activa()) return true;
+        const ok = await Facial.antesDeActividad(ctx);
+        if (!ok) return false;
+        Facial.iniciarVigilancia(ctx);
+        vigilarFinDeJuego();
+        return true;
+    }
 };
+let relojJuego = null;
+function vigilarFinDeJuego() {
+    clearInterval(relojJuego);
+    let vioActiva = false, espera = 0;
+    relojJuego = setInterval(() => {
+        const activa = !!(modBatallas && modBatallas.activa());
+        if (activa) { vioActiva = true; espera = 0; return; }
+        if (vioActiva || ++espera > 60) { clearInterval(relojJuego); Facial.detener(); }   // el juego terminó (o nunca llegó a empezar)
+    }, 1500);
+}
 let modBatallas = null;
 async function cargarBatallas() {
     if (!modBatallas) modBatallas = await import('./juegos.js');
@@ -2504,6 +2749,7 @@ async function registrarIntentoExamen(correctas, porcentaje) {
 }
 
 let histDatos = [];                    // todos los intentos leídos (más recientes primero)
+let histAnulados = [];                 // intentos anulados por verificación de identidad (no cuentan en los promedios)
 let histCargado = false;
 let histTab = 'todos';            // alcance de la vista Exámenes: 'todos' | 'mio'
 let histVista = 'resumen';        // resumen | examenes | estudiantes | materias
@@ -2515,12 +2761,14 @@ async function cargarHistorial(forzar) {
     cont.innerHTML = '<p class="hist-vacio"><i class="fas fa-spinner fa-spin"></i> Cargando historial…</p>';
     try {
         const snap = await getDocs(query(collection(db, COLECCION_HISTORIAL), orderBy('fechaMs', 'desc'), limit(2000)));
-        histDatos = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.modo !== 'batalla');   // las batallas no cuentan como exámenes
+        const todos = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.modo !== 'batalla');   // las batallas no cuentan como exámenes
+        histDatos = todos.filter(r => !r.anulado);            // los intentos anulados por verificación de identidad no entran en los promedios
+        histAnulados = todos.filter(r => r.anulado);
         histErrorCarga = '';
         histCargado = true;
     } catch (e) {
         console.warn('No se pudo leer el historial:', e);
-        histDatos = [];
+        histDatos = []; histAnulados = [];
         histErrorCarga = (e && e.code === 'permission-denied')
             ? 'Firestore no permite leer el historial todavía. Revise las reglas de seguridad (ver README).'
             : 'No se pudo cargar el historial. Intente de nuevo.';
@@ -2789,6 +3037,16 @@ function histHtmlMaterias() {
         </button>`).join('')}</div>`;
 }
 
+// Aviso de intentos anulados por verificación de identidad (no entran en promedios ni en la lista)
+function histHtmlAnulados() {
+    const lista = histAnulados.filter(r => histTab !== 'mio' || r.email === currentUserEmail);
+    if (!lista.length) return '';
+    const n = lista.length;
+    const filas = lista.slice(0, 6).map(r => `<li><b>${escHtml(r.nombre || r.email)}</b> · ${escHtml(r.materia || r.materiaId || '')} <span>${escHtml(histFormatoFecha(r.fechaMs))}</span></li>`).join('');
+    return `<section class="h-anulados"><h4><i class="fas fa-user-lock"></i> ${n} intento${n !== 1 ? 's' : ''} anulado${n !== 1 ? 's' : ''} por verificación de identidad</h4>
+        <p>No cuentan en los promedios. La captura y el detalle están en Admin → Verificación facial.</p><ul>${filas}</ul>${n > 6 ? `<small>y ${n - 6} más</small>` : ''}</section>`;
+}
+
 function pintarHistorial() {
     document.querySelectorAll('#historial-screen .hist-nav').forEach(b => b.classList.toggle('active', b.dataset.hview === histVista));
     document.querySelectorAll('#historial-screen .hist-alc').forEach(b => b.classList.toggle('active', b.dataset.alc === histTab));
@@ -2804,7 +3062,7 @@ function pintarHistorial() {
     if (histVista === 'resumen') {
         chips.innerHTML = '';
         res.innerHTML = histHtmlResumen(histDatos, 'Promedio general');
-        cont.innerHTML = histHtmlProgreso() + (histDatos.length ? '<div class="h-mas"><button type="button" class="hist-btn" data-hview-ir="examenes"><i class="fas fa-list-check"></i> <span>Ver todos los exámenes</span></button></div>' : '');
+        cont.innerHTML = histHtmlAnulados() + histHtmlProgreso() + (histDatos.length ? '<div class="h-mas"><button type="button" class="hist-btn" data-hview-ir="examenes"><i class="fas fa-list-check"></i> <span>Ver todos los exámenes</span></button></div>' : '');
         return;
     }
     if (histVista === 'estudiantes') { chips.innerHTML = ''; res.innerHTML = ''; cont.innerHTML = histHtmlEstudiantes(); return; }
@@ -2813,7 +3071,7 @@ function pintarHistorial() {
     histPintarChips();
     const filas = histFiltrados();
     res.innerHTML = histHtmlResumen(filas, histTab === 'mio' ? 'Su promedio' : 'Promedio de lo mostrado');
-    cont.innerHTML = histHtmlLista(filas);
+    cont.innerHTML = histHtmlAnulados() + histHtmlLista(filas);
 }
 
 // Exportar a Excel (.xlsx); si la librería no carga, se descarga un CSV

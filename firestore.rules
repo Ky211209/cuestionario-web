@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funciones de ayuda ----------
+    function conectado() { return request.auth != null; }
+    function correo()    { return request.auth.token.email.lower(); }
+    function esAdmin()   { return conectado() && correo() == 'kholguinb2@unemi.edu.ec'; }
+    function esPropio(email) { return conectado() && email.lower() == correo(); }
+    // Revisores designados por la administradora (Admin → Verificación facial → Revisores)
+    function esRevisor() {
+      return conectado() && exists(/databases/$(database)/documents/config_biometria_revisores/$(correo()));
+    }
+
+    // =====================================================================
+    //  ENDURECIDAS (cambian respecto a la versión anterior)
+    // =====================================================================
+
+    // Antes: cualquier usuario conectado podía leer y editar el documento de cualquiera.
+    // Ahora: cada estudiante lee solo el suyo y solo puede actualizar la lista de sus dispositivos.
+    match /usuarios_seguros/{email} {
+      allow read: if esAdmin() || esPropio(email);
+      allow create, delete: if esAdmin();
+      allow update: if esAdmin()
+                    || (esPropio(email)
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dispositivos']));
+    }
+
+    // Cada persona solo crea registros a su propio nombre; solo la administradora lee y borra.
+    match /auditoria_accesos/{id} {
+      allow create: if conectado() && request.resource.data.usuario.lower() == correo();
+      allow read, delete: if esAdmin();
+      allow update: if false;
+    }
+
+    // =====================================================================
+    //  VERIFICACIÓN FACIAL (nuevas)
+    // =====================================================================
+
+    // Ajustes generales: los lee cualquier usuario conectado (los necesita al entrar); solo la administradora escribe.
+    match /config_biometria/{doc} {
+      allow read: if conectado();
+      allow write: if esAdmin();
+    }
+    // Estudiantes eximidos de la cámara y revisores: cada uno ve solo su propia ficha.
+    match /config_biometria_exentos/{email} {
+      allow read: if esAdmin() || esPropio(email);
+      allow write: if esAdmin();
+    }
+    match /config_biometria_revisores/{email} {
+      allow read: if esAdmin() || esPropio(email);
+      allow write: if esAdmin();
+    }
+
+    // Código facial (128 números por muestra). Lo crea la propia persona UNA vez; después solo la
+    // administradora puede cambiarlo o restablecerlo (así nadie reemplaza su rostro por otro).
+    match /biometria/{email} {
+      allow read: if esAdmin() || esPropio(email);
+      allow create: if esPropio(email) && request.resource.data.email.lower() == correo();
+      allow update, delete: if esAdmin();
+    }
+
+    // Incidentes (otra persona, sin rostro, varias personas, intentos fallidos)
+    match /verificaciones_faciales/{id} {
+      allow create: if conectado()
+                    && request.resource.data.email == correo()
+                    && request.resource.data.estado in ['cerrado_auto', 'pendiente', 'informativo'];
+      allow read: if esAdmin() || esRevisor() || (conectado() && resource.data.email == correo());
+      // Los revisores solo pueden fijar el veredicto; la administradora puede todo (por ejemplo, vaciar la captura al limpiar)
+      allow update: if esAdmin()
+                    || (esRevisor()
+                        && request.resource.data.estado in ['revisado_falsa', 'revisado_confirmada']
+                        && request.resource.data.resueltoPor == correo()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltoPor', 'resueltoMs', 'nota']));
+      allow delete: if esAdmin();
+    }
+
+    // Capturas al registrar, al iniciar examen/estudio/juego y ante irregularidades
+    match /capturas_faciales/{id} {
+      allow create: if conectado() && request.resource.data.email == correo();
+      allow read: if esAdmin() || esRevisor();
+      allow delete: if esAdmin();
+      allow update: if false;
+    }
+
+    // =====================================================================
+    //  SIN CAMBIOS (tal como estaban descritas en el README)
+    // =====================================================================
+
+    match /historial_intentos/{id} {
+      allow create: if conectado() && request.resource.data.email == correo();
+      allow read: if esAdmin();
+      allow update, delete: if false;
+    }
+
+    match /bancos_preguntas/{document=**} {
+      allow read: if conectado();
+      allow write: if esAdmin();
+    }
+    match /config_materias/{document=**} {
+      allow read: if conectado();
+      allow write: if esAdmin();
+    }
+    // Se lee antes de iniciar sesión (fondo de la pantalla de acceso y modo mantenimiento)
+    match /config_app/{document=**} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Avance del modo estudio (documento "correo_materia"). ⚠ Si ya tiene una regla propia para
+    // esta colección, conserve la suya; esta es la mínima para que la función siga funcionando.
+    match /progreso_estudio/{id} {
+      allow read, write: if conectado();
+    }
+
+    match /batallas/{sala} {
+      allow read: if conectado();
+      allow create: if conectado()
+                    && request.resource.data.a.email.lower() == correo()
+                    && request.resource.data.b == null;
+      allow update: if conectado() && (
+          (resource.data.b == null
+            && request.resource.data.b.email.lower() == correo()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['b', 'estado', 'inicio']))
+          || (resource.data.a.email.lower() == correo()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pa', 'estado', 'abandono']))
+          || (resource.data.b != null
+            && resource.data.b.email.lower() == correo()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pb', 'estado', 'abandono'])));
+      allow delete: if conectado() && (
+          resource.data.a.email.lower() == correo()
+          || (resource.data.b != null && resource.data.b.email.lower() == correo()));
+    }
+    match /ranking_batallas/{email} {
+      allow read: if conectado();
+      allow create, update: if esPropio(email);
+      allow delete: if esAdmin();
+    }
+    match /personajes/{id} {
+      allow read: if conectado();
+      allow write: if esAdmin();
+    }
+    match /progreso_juegos/{email} {
+      allow read, create, update: if esPropio(email);
+      allow delete: if esAdmin();
+    }
+  }
+}

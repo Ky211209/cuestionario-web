@@ -138,3 +138,43 @@ match /progreso_juegos/{email} {
 ```
 
 Las partidas se registran en Auditoría como "Jugó (Aprende jugando)". No cuentan en Resultados ni en las estadísticas de exámenes.
+
+
+## Modo mantenimiento
+
+Pestaña **Mantenimiento** del panel de administración (Ajustes). Guarda un solo documento, `config_app/mantenimiento`
+(activo, mensaje, dibujo, hora de reapertura, correos permitidos). Los estudiantes lo reciben en tiempo real y ven una
+pantalla de mantenimiento con cuenta regresiva; la administradora y los correos permitidos siguen entrando.
+`config_app/apariencia` ya se lee antes de iniciar sesión, por lo que las reglas de `config_app` suelen servir. Si no,
+agregue: `match /config_app/{doc} { allow read: if request.auth != null; allow write: if request.auth != null && request.auth.token.email.lower() == 'kholguinb2@unemi.edu.ec'; }`
+
+
+## Verificación facial (registro, entrada, examen, estudio y juegos)
+
+Confirma con la cámara que quien ingresa, rinde un examen, estudia o juega es el titular de la cuenta. Funciona en teléfono y en PC.
+
+**Cómo funciona**
+1. **Primera vez:** después del inicio de sesión con Google aparece la pantalla de consentimiento y un registro guiado (de frente, giro a cada lado, parpadeo). Se guarda un código numérico del rostro (128 números por muestra, 5 muestras), no una foto de referencia, más una imagen del registro para que el revisor pueda comparar. Si la persona usa lentes, al final se le pide repetir 3 muestras con el cambio contrario (con o sin lentes), y el sistema la reconoce de ambas formas; las personas ya registradas pueden repetirlo con «Restablecer rostro».
+2. **Cada vez que se abre la aplicación:** verificación con prueba de vida (parpadear o girar la cabeza). Sin pasarla no se ve nada del simulador. 3 intentos; si se agotan, espera de 10 minutos.
+3. **Al iniciar un examen, sesión de estudio o juego:** comprobación rápida y **captura** de la persona (el reloj del examen aún no corre).
+4. **Mientras dura la actividad:** comprobación en segundo plano cada ~25 s con una vista previa pequeña en la esquina. Si **3 comprobaciones seguidas** no coinciden (unos 10 segundos), se cierra **toda la sesión**, el intento se **anula** en Resultados (modo examen; el avance de estudio ya está guardado) y queda registrado en **Auditoría** con captura. Si no se ve ningún rostro, hay un aviso con cuenta regresiva (15 s) antes del cierre. Si aparecen varias personas solo se registra una alerta (configurable).
+5. **Sin depender de una sola persona:** la primera falta se resuelve sola (la persona vuelve a entrar con verificación estricta); la **segunda falta en 30 días** deja el acceso **en revisión**. Los casos los revisa la administradora o los **revisores designados** (Admin → Verificación facial → Revisores) desde `revision.html`, sin acceso al resto del panel.
+
+**Puesta en marcha (en este orden)**
+1. Suba todos los archivos a GitHub, incluida la carpeta `facial/` (motor y modelos, ~8 MB) y los archivos nuevos: `facial.js`, `facial-logica.js`, `facial.css`, `revision.js`, `revision.css`, `revision.html`.
+2. Copie sus reglas actuales a un archivo de respaldo y publique **`firestore.rules`** (Firebase → Firestore → Reglas). Ese archivo también cierra el acceso de los estudiantes a `usuarios_seguros` y limita la escritura de `auditoria_accesos`.
+3. Entre a **Admin → Verificación facial → Ajustes**, marque **«Incluirme a mí (para probar)»**, active y guarde. Pruebe desde su teléfono y desde su PC: registro, entrada, un examen corto y un duelo.
+4. Cuando todo esté bien, desmarque «Incluirme a mí» (déjelo así) y deje activa la verificación para los estudiantes.
+
+**Si algo sale mal:** Admin → Verificación facial → Ajustes → desactive el interruptor y guarde. El simulador vuelve a funcionar como antes. Si no puede ni entrar al panel, la administradora está siempre exenta (salvo que se haya incluido a sí misma).
+Estudiantes sin cámara: Admin → Verificación facial → Estudiantes → **Eximir de cámara**.
+
+**Colecciones nuevas:** `config_biometria` (ajustes), `biometria` (código facial), `verificaciones_faciales` (incidentes), `capturas_faciales` (imágenes), `config_biometria_exentos`, `config_biometria_revisores`.
+Las capturas se borran solas a los 30 días al abrir la pestaña (la imagen del registro se conserva mientras exista el perfil). Si un estudiante pide que se elimine su dato, use **Restablecer rostro**.
+
+**Limitaciones que conviene conocer**
+- La verificación corre en el navegador del estudiante: frena el uso normal (compartir cuenta, que otra persona rinda), pero **un estudiante con conocimientos técnicos puede intentar saltársela**. La seguridad total exigiría un servidor (Cloud Functions, plan de pago).
+- La prueba de vida (parpadeo/giro) frena fotos y capturas fijas; **no garantiza** frente a un video o una máscara elaborada.
+- Ningún reconocimiento facial es infalible: mala luz, lentes, mascarilla o una cámara pobre pueden causar fallos. Por eso hay intentos, 3 comprobaciones seguidas y revisión humana. Ajuste los umbrales en Ajustes si ve demasiadas falsas alarmas.
+- El rostro es un **dato biométrico sensible**. El texto de consentimiento está en `facial.js` (función `textoConsentimiento`); conviene que lo revise la persona responsable de protección de datos de la institución.
+- La primera captura de un registro hecho por otra persona sería el punto débil: revise las fotos de registro en los casos que lo ameriten (botón «Ver foto del registro») y use «Restablecer rostro» si hace falta.

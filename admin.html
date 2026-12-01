@@ -836,6 +836,107 @@
         body.dark .pj-fila { background: #16213a; border-color: #26344d; color: #e7edf7; }
         body.dark .pj-b { background: #1c2b47; border-color: #2f4a78; color: #b4c0d6; }
 </style>
+<style id="mt-estilos">
+/* ===== Mantenimiento (panel admin) ===== */
+.mt-bar { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; margin-bottom: 20px; background: #f1f4f9; border: 1px solid #e3e8f0; }
+.mt-bar.on { background: #fff8e1; border-color: #f5dc8a; }
+.mt-dot { width: 12px; height: 12px; border-radius: 50%; background: #9aa6ba; flex-shrink: 0; }
+.mt-bar.on .mt-dot { background: #e8a400; animation: mtPulso 1.6s ease-in-out infinite; }
+.mt-bar b { display: block; font-size: 0.92rem; color: #14233b; }
+.mt-bar.on b { color: #5c4200; }
+.mt-bar small { display: block; font-size: 0.8rem; color: #5d6c84; overflow-wrap: anywhere; }
+.mt-bar.on small { color: #7a5600; }
+.mt-sw { position: relative; display: inline-block; width: 56px; height: 32px; flex-shrink: 0; cursor: pointer; }
+.mt-sw input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+.mt-sw span { position: absolute; inset: 0; border-radius: 32px; background: #c4ccd9; transition: background .2s; }
+.mt-sw span::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.mt-sw input:checked + span { background: #1a73e8; }
+.mt-sw input:checked + span::after { transform: translateX(24px); }
+.mt-sw input:focus-visible + span { outline: 3px solid #8ab4f8; outline-offset: 2px; }
+.mt-cols { display: flex; gap: 28px; align-items: flex-start; }
+.mt-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.mt-pv { width: 420px; flex-shrink: 0; position: sticky; top: 80px; }
+.mt-lbl { display: block; font-size: 0.84rem; font-weight: 700; color: #14233b; margin: 0 0 6px; }
+.mt-hint { font-size: 0.78rem; line-height: 1.5; color: #5d6c84; margin: 6px 0 0; }
+.mt-in, .mt-ta { width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1px solid #cfd8e6; border-radius: 10px; background: #fff; font-weight: 500; font-size: 0.95rem; font-family: inherit; color: #14233b; min-height: 44px; }
+.mt-ta { resize: vertical; line-height: 1.5; }
+.mt-in:focus, .mt-ta:focus { outline: 2px solid #1a73e8; border-color: #1a73e8; }
+.mt-anim { display: flex; gap: 10px; }
+.mt-anim label { flex: 1; min-width: 0; cursor: pointer; text-align: center; font-size: 0.8rem; font-weight: 700; color: #14233b; padding: 8px 6px 10px; border-radius: 12px; border: 2px solid #e3e8f0; }
+.mt-anim label > span { display: block; border-radius: 8px; background: linear-gradient(135deg, #0C447C, #185FA5); padding: 4px 10px; margin-bottom: 6px; }
+.mt-anim input { position: absolute; opacity: 0; width: 0; height: 0; }
+.mt-anim label:has(input:checked) { border-color: #1a73e8; background: #e8f0fe; color: #0C447C; box-shadow: 0 0 0 3px rgba(26,115,232,.2); }
+.mt-anim label:has(input:focus-visible) { outline: 3px solid #8ab4f8; outline-offset: 2px; }
+.mt-caja { padding: 16px 18px; border-radius: 14px; background: #f2f5fa; }
+.mt-check { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.92rem; cursor: pointer; min-height: 44px; }
+.mt-check input { width: 22px; height: 22px; accent-color: #1a73e8; flex-shrink: 0; }
+.mt-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 10px; background: #1a73e8; color: #fff; font-weight: 700; font-size: 0.9rem; font-family: inherit; cursor: pointer; }
+.mt-btn:hover { background: #1557b0; }
+.mt-btn:disabled { opacity: .55; cursor: default; }
+.mt-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid #cfd8e6; border-radius: 10px; background: #fff; color: #14233b; font-weight: 600; font-size: 0.85rem; font-family: inherit; cursor: pointer; }
+.mt-ghost:hover { border-color: #1a73e8; color: #1a73e8; }
+.mt-previa { margin: 10px 0 0; font-size: 0.85rem; font-weight: 700; color: #1a73e8; }
+.mt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mt-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 12px; border-radius: 99px; background: #eef3fc; color: #0C447C; font-size: 0.84rem; font-weight: 600; }
+.mt-chip span { overflow-wrap: anywhere; }
+.mt-chip button { flex-shrink: 0; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #fff; color: #5d6c84; cursor: pointer; font-size: 0.8rem; }
+.mt-chip button:hover { color: #c5221f; }
+.mt-vacio { font-size: 0.82rem; color: #5d6c84; margin-top: 10px; }
+.mt-pv-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.mt-pv-cab b { font-size: 0.95rem; }
+.mt-dev { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: #f2f5fa; }
+.mt-dev button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: #5d6c84; font-weight: 700; font-size: 0.78rem; font-family: inherit; cursor: pointer; }
+.mt-dev button.act { background: #fff; color: #1a73e8; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.mt-marco { margin: 0 auto; max-width: 100%; border-radius: 16px; overflow: hidden; border: 1px solid #e3e8f0; box-shadow: 0 10px 28px rgba(20,35,59,.08); transition: max-width .25s; }
+.mt-marco.movil { max-width: 270px; border: 6px solid #14233b; border-radius: 26px; }
+.mt-marco-url { padding: 9px 12px; background: #f6f8fc; border-bottom: 1px solid #e3e8f0; font-size: 0.7rem; color: #5d6c84; }
+.mt-marco.movil .mt-marco-url { display: none; }
+.mt-pantalla { background: linear-gradient(135deg, #0a2f5a, #185FA5 55%, #1a73e8); padding: 24px 20px; text-align: center; color: #fff; }
+.mt-marco.movil .mt-pantalla { padding: 26px 14px 22px; }
+.mt-pantalla h4 { margin: 0 0 8px; font: 800 1.1rem 'Bricolage Grotesque', sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #fff; }
+.mt-pantalla .raya { height: 3px; width: 52px; background: #fbbc04; border-radius: 2px; margin: 0 auto 12px; }
+.mt-pantalla p { margin: 0 0 14px; font-size: 0.85rem; line-height: 1.5; color: rgba(255,255,255,.92); overflow-wrap: anywhere; }
+.mt-pantalla .et { font-size: 0.72rem; color: rgba(255,255,255,.8); }
+.mt-pantalla .cr { font: 800 2rem 'Bricolage Grotesque', sans-serif; color: #fbbc04; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.mt-pantalla .pill { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px 14px; border-radius: 99px; background: rgba(0,0,0,.25); border: 1px solid rgba(251,188,4,.4); color: #fbbc04; font-size: 0.72rem; font-weight: 700; }
+.mt-pv-anim { width: 70%; max-width: 220px; margin: 0 auto 4px; }
+.mt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 24px; padding: 14px 18px; border-radius: 14px; background: #eef3fc; border: 1px solid #cfe0fb; position: sticky; bottom: 8px; z-index: 5; }
+.mt-foot .txt { font-size: 0.85rem; font-weight: 600; color: #0C447C; }
+.adm-item { position: relative; }
+.mt-dotmenu { display: none; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #fbbc04; box-shadow: 0 0 0 2px #fff; }
+.adm-item.mt-activo .mt-dotmenu { display: block; }
+@keyframes mtPulso { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+@media (max-width: 1100px) {
+    .mt-cols { flex-direction: column; gap: 24px; }
+    .mt-pv { width: 100%; position: static; }
+}
+@media (max-width: 560px) {
+    .mt-bar { flex-wrap: wrap; }
+    .mt-anim { gap: 6px; }
+    .mt-anim label > span { padding: 4px 6px; }
+    .mt-foot { flex-direction: column; align-items: stretch; }
+    .mt-foot .mt-fila { display: grid; grid-template-columns: 1fr 1fr; }
+    .mt-fila .mt-ghost { flex: 1 1 auto; }
+    .mt-dev button span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mt-bar.on .mt-dot { animation: none; } }
+body.dark .mt-bar { background: #121c31; border-color: #26344d; }
+body.dark .mt-bar b, body.dark .mt-lbl { color: #e7edf7; }
+body.dark .mt-bar small, body.dark .mt-hint, body.dark .mt-vacio { color: #aebcd3; }
+body.dark .mt-bar.on { background: #3a2f10; border-color: #6b5518; }
+body.dark .mt-bar.on b, body.dark .mt-bar.on small { color: #ffe08a; }
+body.dark .mt-in, body.dark .mt-ta, body.dark .mt-ghost, body.dark .mt-chip button { background: #121c31; color: #e7edf7; border-color: #34466a; }
+body.dark .mt-caja, body.dark .mt-dev { background: #121c31; }
+body.dark .mt-anim label { border-color: #26344d; color: #e7edf7; }
+body.dark .mt-anim label:has(input:checked) { background: #1c2b47; border-color: #5b9bff; color: #8ab8ff; }
+body.dark .mt-chip { background: #1c2b47; color: #b4d0ff; }
+body.dark .mt-dev button.act { background: #1c2b47; color: #8ab8ff; }
+body.dark .mt-marco, body.dark .mt-marco-url { border-color: #26344d; background: #16213a; }
+body.dark .mt-foot { background: #16213a; border-color: #26344d; }
+body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
+</style>
+    <link rel="stylesheet" href="revision.css">
 </head>
 <body>
     <script>try{if(localStorage.getItem('qz_tema')==='dark')document.body.classList.add('dark');}catch(e){}</script>
@@ -874,8 +975,10 @@
             <div class="adm-grp">Personas</div>
             <button onclick="changeTab('tab-users')" id="btn-tab-users" class="adm-item" title="Estudiantes"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg><span>Estudiantes</span></button>
             <button onclick="changeTab('tab-auditoria')" id="btn-tab-auditoria" class="adm-item" title="Auditoría"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg><span>Auditoría</span></button>
+            <button onclick="changeTab('tab-verificacion')" id="btn-tab-verificacion" class="adm-item" title="Verificación facial"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8v-2a2 2 0 0 1 2 -2h2" /><path d="M4 16v2a2 2 0 0 0 2 2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v2" /><path d="M16 20h2a2 2 0 0 0 2 -2v-2" /><path d="M9 10h.01" /><path d="M15 10h.01" /><path d="M9.5 15a3.5 3.5 0 0 0 5 0" /></svg><span>Verificación facial</span><em id="vf-punto" class="vf-badge hidden" style="margin-left:auto;background:#d93025;color:#fff;border-radius:999px;font-size:.7rem;font-style:normal;padding:1px 7px"></em></button>
             <div class="adm-grp">Ajustes</div>
             <button onclick="changeTab('tab-apariencia')" id="btn-tab-apariencia" class="adm-item" title="Apariencia"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg><span>Apariencia</span></button>
+            <button onclick="changeTab('tab-mantenimiento')" id="btn-tab-mantenimiento" class="adm-item" title="Mantenimiento"><svg class="adm-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5" /></svg><span>Mantenimiento</span><i class="mt-dotmenu" title="Mantenimiento activo"></i></button>
         </nav>
         <main class="adm-main">
 
@@ -1216,6 +1319,134 @@
             <p id="auditoria-count" style="font-size: 0.8rem; color: #888; margin-top: 8px; text-align: right;"></p>
         </div>
 
+        <!-- ================================================================
+             TAB: MANTENIMIENTO (bloquea el acceso de los estudiantes)
+             ================================================================ -->
+        <div id="tab-verificacion" class="hidden vf">
+            <h3>Verificación facial</h3>
+            <p style="font-size:0.9rem; color:#5d6c84; margin-bottom:18px; line-height:1.5;">
+                Confirma con la cámara que quien ingresa, rinde un examen, estudia o juega es el titular de la cuenta. Si otra persona toma el lugar, la sesión se cierra, el intento se anula y el hecho queda en Auditoría.
+            </p>
+            <div class="vf-seg" role="tablist" id="vf-seg">
+                <button type="button" data-p="casos" class="on"><i class="fas fa-inbox"></i> Casos <span id="vf-n" class="vf-badge hidden"></span></button>
+                <button type="button" data-p="ajustes"><i class="fas fa-sliders"></i> Ajustes</button>
+                <button type="button" data-p="estudiantes"><i class="fas fa-user-graduate"></i> Estudiantes</button>
+                <button type="button" data-p="revisores"><i class="fas fa-user-check"></i> Revisores</button>
+            </div>
+
+            <section id="vf-p-casos"><div id="vf-bandeja"></div></section>
+
+            <section id="vf-p-ajustes" class="hidden">
+                <div id="vf-estado" class="vf-estado">
+                    <div style="flex:1;min-width:240px"><h4 id="vf-estado-t">La verificación está desactivada</h4>
+                        <p id="vf-estado-p">Mientras esté apagada, el simulador funciona como siempre. Antes de encenderla, publique las reglas de Firestore (README, sección «Verificación facial») y pruébela con su propia cuenta.</p></div>
+                    <label class="vf-sw"><input type="checkbox" id="vf-activo"><i></i><span>Activar para estudiantes</span></label>
+                    <label class="vf-sw"><input type="checkbox" id="vf-admin"><i></i><span>Incluirme a mí (para probar)</span></label>
+                </div>
+                <div class="vf-grid" id="vf-campos"></div>
+                <div class="vf-fila">
+                    <button type="button" class="vf-btn p" id="vf-guardar"><i class="fas fa-floppy-disk"></i> Guardar ajustes</button>
+                    <button type="button" class="vf-btn" id="vf-defecto">Valores recomendados</button>
+                    <button type="button" class="vf-btn" id="vf-limpiar"><i class="fas fa-broom"></i> Borrar capturas antiguas ahora</button>
+                </div>
+                <p class="rv-peq" id="vf-limpio"></p>
+            </section>
+
+            <section id="vf-p-estudiantes" class="hidden">
+                <div class="vf-nota"><i class="fas fa-circle-info"></i> <b>Restablecer rostro</b> borra el registro facial: el estudiante volverá a registrarlo en su próximo ingreso (por ejemplo, si cambió mucho de aspecto o el registro fue hecho por otra persona). <b>Eximir</b> deja entrar sin cámara, por ejemplo a quien no tiene una en su equipo.</div>
+                <div class="vf-fila"><label class="rv-buscar" style="max-width:360px"><i class="fas fa-magnifying-glass"></i><input type="search" id="vf-q" placeholder="Buscar estudiante o correo" autocomplete="off"></label>
+                    <button type="button" class="vf-btn" id="vf-est-act"><i class="fas fa-rotate"></i> Actualizar</button></div>
+                <div class="vf-tablawrap"><table class="vf-tabla"><thead><tr><th>Estudiante</th><th>Rostro</th><th>Cámara</th><th>Acciones</th></tr></thead><tbody id="vf-est-body"></tbody></table></div>
+            </section>
+
+            <section id="vf-p-revisores" class="hidden">
+                <div class="vf-nota"><i class="fas fa-circle-info"></i> Los revisores son personas de su confianza (por ejemplo, un docente) que pueden <b>ver los casos y liberarlos</b> sin tener acceso al resto del panel. Así los estudiantes no quedan esperando si usted está ocupada. Entran por <b id="vf-url">revision.html</b> con su cuenta de Google.</div>
+                <div class="vf-fila"><input type="email" id="vf-rev-mail" placeholder="correo@unemi.edu.ec" class="vf-campo" style="padding:0 12px;min-height:44px;border:1px solid #e3e8f0;border-radius:12px;min-width:260px;font:600 .92rem inherit"><button type="button" class="vf-btn p" id="vf-rev-add"><i class="fas fa-plus"></i> Agregar revisor</button>
+                    <button type="button" class="vf-btn" id="vf-rev-copiar"><i class="fas fa-link"></i> Copiar enlace</button></div>
+                <div id="vf-rev-lista"></div>
+            </section>
+        </div>
+
+        <div id="tab-mantenimiento" class="hidden">
+            <h3>Modo mantenimiento</h3>
+            <p style="font-size:0.9rem; color:#5d6c84; margin-bottom:18px; line-height:1.5;">
+                Mientras esté activo, los estudiantes ven una pantalla de mantenimiento en lugar del simulador. Usted y los correos permitidos siguen entrando con normalidad. Se aplica al instante, sin que nadie recargue la página.
+            </p>
+
+            <div id="mt-bar" class="mt-bar">
+                <span class="mt-dot"></span>
+                <div style="flex:1; min-width:0;"><b id="mt-estado">Mantenimiento desactivado</b><small id="mt-estado-sub">El simulador funciona con normalidad.</small></div>
+                <label class="mt-sw" title="Activar o desactivar"><input type="checkbox" id="mt-activo" aria-label="Activar modo mantenimiento"><span></span></label>
+            </div>
+
+            <div class="mt-cols">
+                <div class="mt-form">
+                    <div>
+                        <label class="mt-lbl" for="mt-msg">Mensaje para los estudiantes</label>
+                        <textarea id="mt-msg" class="mt-ta" rows="3" maxlength="240" placeholder="Ej.: Estamos aplicando una mejora al simulador. Volvemos a las 22:00."></textarea>
+                        <p class="mt-hint">Opcional. Si no usa la reapertura automática, indique aquí la hora estimada.</p>
+                    </div>
+                    <div>
+                        <span class="mt-lbl" id="mt-anim-lbl">Dibujo que verán</span>
+                        <div class="mt-anim" role="radiogroup" aria-labelledby="mt-anim-lbl" id="mt-anim"></div>
+                    </div>
+                    <div class="mt-caja">
+                        <label class="mt-check"><input type="checkbox" id="mt-auto"> Reabrir el sistema automáticamente a una hora</label>
+                        <div id="mt-auto-campos" class="hidden" style="margin-top:10px;">
+                            <div class="mt-fila">
+                                <input type="time" id="mt-hora" class="mt-in" style="width:auto; font-weight:800; font-size:1.1rem;" aria-label="Hora de reapertura (hora de Ecuador)">
+                                <button type="button" class="mt-ghost" data-min="15">+15 min</button>
+                                <button type="button" class="mt-ghost" data-min="30">+30 min</button>
+                                <button type="button" class="mt-ghost" data-min="60">+1 h</button>
+                            </div>
+                            <p id="mt-previa" class="mt-previa"></p>
+                            <p class="mt-hint">Los estudiantes verán una cuenta regresiva y, al llegar la hora, el sistema se abre solo. Se usa la hora del servidor, no la de cada equipo. Si la deja sin marcar, el mantenimiento dura hasta que usted lo desactive.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mt-lbl" for="mt-correo">Acceso permitido durante el mantenimiento</label>
+                        <div class="mt-fila" style="flex-wrap:nowrap;">
+                            <input type="email" id="mt-correo" class="mt-in" style="flex:1; min-width:0;" placeholder="correo@unemi.edu.ec" autocomplete="off" autocapitalize="none">
+                            <button type="button" id="mt-add" class="mt-btn"><i class="fas fa-plus"></i> Agregar</button>
+                        </div>
+                        <div id="mt-chips" class="mt-chips"></div>
+                        <p class="mt-hint">Esas personas podrán entrar y probar los cambios; todos los demás verán la pantalla de mantenimiento. Usted siempre tiene acceso.</p>
+                    </div>
+                </div>
+
+                <aside class="mt-pv" aria-label="Vista previa">
+                    <div class="mt-pv-cab">
+                        <b>Vista previa en vivo</b>
+                        <span class="mt-dev" role="group" aria-label="Dispositivo">
+                            <button type="button" id="mt-dev-d" class="act" aria-pressed="true"><i class="fas fa-desktop"></i><span>Escritorio</span></button>
+                            <button type="button" id="mt-dev-m" aria-pressed="false"><i class="fas fa-mobile-screen"></i><span>Móvil</span></button>
+                        </span>
+                    </div>
+                    <div id="mt-marco" class="mt-marco">
+                        <div class="mt-marco-url">QuizEli · vista del estudiante</div>
+                        <div class="mt-pantalla">
+                            <div id="mt-pv-anim" class="mt-pv-anim"></div>
+                            <h4>QuizEli en mantenimiento</h4>
+                            <div class="raya"></div>
+                            <p id="mt-pv-msg"></p>
+                            <div id="mt-pv-cr-wrap" class="hidden">
+                                <div class="et">El sistema se reabre en</div>
+                                <div id="mt-pv-cr" class="cr">--:--:--</div>
+                                <div id="mt-pv-hora" class="et"></div>
+                            </div>
+                            <span class="pill">QuizEli — Simulador Académico</span>
+                        </div>
+                    </div>
+                    <p class="mt-hint" style="text-align:center;">Así lo verá el estudiante. Cambia mientras usted escribe.</p>
+                </aside>
+            </div>
+
+            <div class="mt-foot">
+                <span id="mt-sucio" class="txt">Sin cambios pendientes</span>
+                <span class="mt-fila"><button type="button" id="mt-descartar" class="mt-ghost">Descartar</button><button type="button" id="mt-guardar" class="mt-btn"><i class="fas fa-floppy-disk"></i> Guardar mantenimiento</button></span>
+            </div>
+        </div>
+
         <!-- TAB: IMPRIMIR PDF -->
         <div id="tab-imprimir" class="hidden">
             <div style="margin-bottom:20px;">
@@ -1451,10 +1682,13 @@
     </div>
 
     <script src="acerca.js" defer></script>
+    <script src="mantenimiento.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, getCountFromServer, writeBatch, query, where, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, getCountFromServer, writeBatch, query, where, orderBy, limit, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { montarBandeja } from "./revision.js";
+        import { AJUSTES_DEFECTO, normalizarAjustes } from "./facial-logica.js";
 
         const firebaseConfig = { apiKey: "AIzaSyAMQpnPJSdicgo5gungVOE0M7OHwkz4P9Y", authDomain: "autenticacion-8faac.firebaseapp.com", projectId: "autenticacion-8faac", storageBucket: "autenticacion-8faac.firebasestorage.app", appId: "1:939518706600:web:d28c3ec7de21da8379939d" };
         const app = initializeApp(firebaseConfig);
@@ -1636,6 +1870,8 @@
                     if (user.photoURL) { foto.onerror = () => foto.classList.add('hidden'); foto.onload = () => foto.classList.remove('hidden'); foto.src = user.photoURL; }
                 }
                 refrescarMaterias();
+                mtIniciar();
+                vfIniciar();
                 if (location.hash === '#personajes' && !window.__hashPj) { window.__hashPj = true; changeTab('tab-personajes'); }
                 if (!window.__adminLogueado) { window.__adminLogueado = true; registrarAdmin('panel_admin_abierto', 'Ingresó al panel de administración'); }
             } else {
@@ -3351,7 +3587,23 @@
             usuario_eliminado:           { cat: 'admin', label: 'Eliminó estudiante' },
             dispositivos_reseteados:     { cat: 'admin', label: 'Reinició dispositivos' },
             apariencia_cambiada:         { cat: 'admin', label: 'Cambió apariencia' },
-            auditoria_borrada:           { cat: 'admin', label: 'Borró auditoría' }
+            auditoria_borrada:           { cat: 'admin', label: 'Borró auditoría' },
+            registro_facial:             { cat: 'seguridad', label: 'Registró su rostro' },
+            verificacion_facial_ok:      { cat: 'seguridad', label: 'Verificación facial correcta' },
+            verificacion_facial_fallida: { cat: 'seguridad', label: 'Verificación facial fallida' },
+            verificacion_facial_bloqueo: { cat: 'seguridad', label: 'Bloqueado tras intentos fallidos', alta: true },
+            verificacion_facial_error:   { cat: 'seguridad', label: 'Error en verificación facial' },
+            acceso_en_revision:          { cat: 'seguridad', label: 'Intentó entrar con acceso en revisión', alta: true },
+            suplantacion_detectada:      { cat: 'seguridad', label: 'Suplantación detectada · sesión cerrada', alta: true },
+            sin_rostro_cierre:           { cat: 'seguridad', label: 'Sesión cerrada: sin rostro', alta: true },
+            camara_perdida_cierre:       { cat: 'seguridad', label: 'Sesión cerrada: cámara desconectada', alta: true },
+            varias_personas_alerta:      { cat: 'seguridad', label: 'Varias personas en cámara', alta: true },
+            varias_personas_cierre:      { cat: 'seguridad', label: 'Sesión cerrada: varias personas', alta: true },
+            facial_revisado:             { cat: 'admin', label: 'Revisó un caso facial' },
+            facial_ajustes:              { cat: 'admin', label: 'Cambió ajustes faciales' },
+            facial_perfil_restablecido:  { cat: 'admin', label: 'Restableció un rostro' },
+            facial_exencion:             { cat: 'admin', label: 'Cambió exención de cámara' },
+            facial_revisor:              { cat: 'admin', label: 'Cambió revisores' }
         };
         const audInfo = (tipo) => {
             const t = AUD_TIPOS[tipo] || { cat: 'acceso', label: String(tipo || '—').replace(/_/g, ' ') };
@@ -3707,14 +3959,228 @@
         };
 
         // ================================================================
+        //  VERIFICACIÓN FACIAL  (colecciones: config_biometria, biometria, verificaciones_faciales,
+        //  capturas_faciales, config_biometria_exentos, config_biometria_revisores)
+        // ================================================================
+        const VF_CAMPOS = [
+            ['umbralLogin', 'Rigor al entrar', 'number', { min: 0.3, max: 0.7, step: 0.01 }, 'Distancia máxima al rostro registrado. Más bajo = más estricto. Recomendado: 0,50.'],
+            ['umbralContinuo', 'Rigor durante la actividad', 'number', { min: 0.3, max: 0.75, step: 0.01 }, 'Un poco más flexible, porque la persona se mueve mientras estudia. Recomendado: 0,55.'],
+            ['intervaloSeg', 'Comprobar cada (segundos)', 'number', { min: 10, max: 120, step: 5 }, 'Cada cuánto se revisa en segundo plano (varía unos segundos al azar). Recomendado: 25.'],
+            ['fallosSeguidos', 'Comprobaciones seguidas con otra persona', 'number', { min: 2, max: 6, step: 1 }, 'Cuántas veces seguidas debe verse a otra persona antes de cerrar la sesión. Evita cerrar por un mal ángulo. Recomendado: 3.'],
+            ['esperaSinRostroSeg', 'Aviso si no se ve ningún rostro (segundos)', 'number', { min: 5, max: 60, step: 1 }, 'Tiempo que tiene el estudiante para volver frente a la cámara antes del cierre. Recomendado: 15.'],
+            ['variasPersonas', 'Si aparecen varias personas', 'select', [['alerta', 'Solo registrar una alerta'], ['cerrar', 'Cerrar la sesión']], 'Con «alerta», la sesión sigue y usted ve el caso con su captura.'],
+            ['intentosLogin', 'Intentos al entrar', 'number', { min: 2, max: 6, step: 1 }, 'Veces que puede reintentar la verificación al ingresar. Recomendado: 3.'],
+            ['bloqueoLoginMin', 'Espera tras agotar intentos (minutos)', 'number', { min: 1, max: 120, step: 1 }, 'Tiempo antes de poder intentarlo de nuevo. Recomendado: 10.'],
+            ['faltasParaRevision', 'Faltas para pedir revisión', 'number', { min: 1, max: 5, step: 1 }, 'Con 2, la primera falta se resuelve sola y la segunda deja el acceso en revisión.'],
+            ['ventanaDias', 'Plazo para contar faltas (días)', 'number', { min: 1, max: 365, step: 1 }, 'Las faltas más antiguas ya no cuentan. Recomendado: 30.'],
+            ['retencionDias', 'Días que se guardan las capturas', 'number', { min: 1, max: 365, step: 1 }, 'Pasado ese tiempo se borran las imágenes de casos ya resueltos. Recomendado: 30.']
+        ];
+        const vfEsc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let vfBandeja = null, vfAjustesCargados = false, vfLimpiadoAuto = false, vfEstCache = [];
+
+        function vfIniciar() {
+            document.getElementById('vf-seg').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) vfPanel(b.dataset.p); };
+            document.getElementById('vf-url').textContent = new URL('revision.html', location.href).href;
+            // campos de ajustes
+            document.getElementById('vf-campos').innerHTML = VF_CAMPOS.map(([k, et, tipo, op, ayuda]) => {
+                const ctl = tipo === 'select'
+                    ? `<select id="vf-c-${k}">${op.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`
+                    : `<input id="vf-c-${k}" type="number" min="${op.min}" max="${op.max}" step="${op.step}" inputmode="decimal">`;
+                return `<div class="vf-campo"><label for="vf-c-${k}">${et}</label>${ctl}<small>${ayuda}</small></div>`;
+            }).join('');
+            document.getElementById('vf-guardar').onclick = vfGuardar;
+            document.getElementById('vf-defecto').onclick = () => vfPintarAjustes({ ...AJUSTES_DEFECTO, activo: document.getElementById('vf-activo').checked, incluirAdmin: document.getElementById('vf-admin').checked });
+            document.getElementById('vf-limpiar').onclick = () => vfLimpiar(false);
+            document.getElementById('vf-activo').onchange = vfEstadoVisual;
+            document.getElementById('vf-q').oninput = vfPintarEstudiantes;
+            document.getElementById('vf-est-act').onclick = vfCargarEstudiantes;
+            document.getElementById('vf-rev-add').onclick = vfAgregarRevisor;
+            document.getElementById('vf-rev-copiar').onclick = () => { navigator.clipboard?.writeText(new URL('revision.html', location.href).href); Swal.fire({ icon: 'success', title: 'Enlace copiado', timer: 1200, showConfirmButton: false }); };
+            vfContarPendientes();
+        }
+
+        async function vfContarPendientes() {
+            try {
+                const c = await getCountFromServer(query(collection(db, 'verificaciones_faciales'), where('estado', '==', 'pendiente')));
+                vfMostrarPendientes(c.data().count);
+            } catch (e) { /* reglas aún no publicadas: sin contador */ }
+        }
+        function vfMostrarPendientes(n) {
+            ['vf-punto', 'vf-n'].forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = n; el.classList.toggle('hidden', !n); } });
+        }
+
+        function vfAbrir() {
+            if (!vfBandeja) {
+                vfBandeja = montarBandeja(document.getElementById('vf-bandeja'), {
+                    db, fs: { collection, query, orderBy, limit, getDocs, where, updateDoc, doc },
+                    usuario: { email: ADMIN_EMAIL },
+                    auditar: (t, d) => registrarAdmin(t, d), alContar: vfMostrarPendientes
+                });
+            } else vfBandeja.recargar();
+            if (!vfAjustesCargados) vfCargarAjustes();
+            if (!vfLimpiadoAuto) { vfLimpiadoAuto = true; vfLimpiar(true); }   // borra solas las capturas vencidas al abrir la pestaña
+        }
+
+        function vfPanel(p) {
+            document.querySelectorAll('#vf-seg [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+            ['casos', 'ajustes', 'estudiantes', 'revisores'].forEach(x => document.getElementById('vf-p-' + x).classList.toggle('hidden', x !== p));
+            if (p === 'ajustes' && !vfAjustesCargados) vfCargarAjustes();
+            if (p === 'estudiantes') vfCargarEstudiantes();
+            if (p === 'revisores') vfCargarRevisores();
+        }
+
+        // ---------- ajustes ----------
+        async function vfCargarAjustes() {
+            try {
+                const s = await getDoc(doc(db, 'config_biometria', 'ajustes'));
+                vfPintarAjustes(normalizarAjustes(s.exists() ? s.data() : null));
+                vfAjustesCargados = true;
+            } catch (e) {
+                console.warn(e);
+                vfPintarAjustes({ ...AJUSTES_DEFECTO });
+                Swal.fire({ icon: 'warning', title: 'No se pudieron leer los ajustes', text: 'Publique las reglas de Firestore indicadas en el README y vuelva a abrir esta pestaña.', confirmButtonColor: '#1a73e8' });
+            }
+        }
+        function vfPintarAjustes(a) {
+            document.getElementById('vf-activo').checked = !!a.activo;
+            document.getElementById('vf-admin').checked = !!a.incluirAdmin;
+            VF_CAMPOS.forEach(([k]) => { const el = document.getElementById('vf-c-' + k); if (el) el.value = a[k]; });
+            vfEstadoVisual();
+        }
+        function vfEstadoVisual() {
+            const on = document.getElementById('vf-activo').checked;
+            document.getElementById('vf-estado').classList.toggle('on', on);
+            document.getElementById('vf-estado-t').textContent = on ? 'La verificación facial está activada' : 'La verificación está desactivada';
+            document.getElementById('vf-estado-p').textContent = on
+                ? 'Cada estudiante registra su rostro la primera vez y luego se verifica al entrar y durante exámenes, estudio y juegos. Recuerde pulsar «Guardar ajustes».'
+                : 'Mientras esté apagada, el simulador funciona como siempre. Antes de encenderla, publique las reglas de Firestore (README, sección «Verificación facial») y pruébela con su propia cuenta.';
+        }
+        async function vfGuardar() {
+            const d = {
+                activo: document.getElementById('vf-activo').checked, incluirAdmin: document.getElementById('vf-admin').checked,
+                variasPersonas: document.getElementById('vf-c-variasPersonas').value
+            };
+            VF_CAMPOS.forEach(([k, , tipo]) => { if (tipo === 'number') d[k] = Number(document.getElementById('vf-c-' + k).value); });
+            const limpio = normalizarAjustes(d);
+            const anterior = (await getDoc(doc(db, 'config_biometria', 'ajustes')).catch(() => null));
+            const eraActivo = anterior && anterior.exists() && anterior.data().activo === true;
+            if (limpio.activo && !eraActivo) {
+                const r = await Swal.fire({ icon: 'question', title: '¿Activar la verificación facial?',
+                    html: 'A partir de ahora, <b>cada estudiante deberá registrar su rostro</b> la próxima vez que entre y se verificará en cada ingreso. Se recomienda probarla antes con la opción «Incluirme a mí».',
+                    showCancelButton: true, confirmButtonText: 'Sí, activar', cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8' });
+                if (!r.isConfirmed) return;
+            }
+            try {
+                await setDoc(doc(db, 'config_biometria', 'ajustes'), { ...limpio, actualizado: serverTimestamp(), actualizadoPor: ADMIN_EMAIL });
+                registrarAdmin('facial_ajustes', `${limpio.activo ? 'Activa' : 'Desactivada'} · login ${limpio.umbralLogin} · continuo ${limpio.umbralContinuo} · cada ${limpio.intervaloSeg}s · ${limpio.fallosSeguidos} fallos`);
+                vfPintarAjustes(limpio);
+                Swal.fire({ icon: 'success', title: 'Ajustes guardados', text: limpio.activo ? 'Se aplican a quien abra o recargue la página.' : 'La verificación está apagada.', timer: 2200, showConfirmButton: false });
+            } catch (e) {
+                console.warn(e);
+                Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: 'Revise las reglas de Firestore (README) y su conexión.', confirmButtonColor: '#1a73e8' });
+            }
+        }
+
+        // ---------- borrado de capturas vencidas ----------
+        async function vfLimpiar(silencioso) {
+            const info = document.getElementById('vf-limpio');
+            try {
+                const aj = normalizarAjustes((await getDoc(doc(db, 'config_biometria', 'ajustes'))).data());
+                const limite = Date.now() - aj.retencionDias * 86400000;
+                let borradas = 0, vaciadas = 0;
+                const caps = await getDocs(query(collection(db, 'capturas_faciales'), where('fechaMs', '<', limite), limit(400)));
+                let b = writeBatch(db), n = 0;
+                for (const d of caps.docs) { if (d.data().tipo === 'registro') continue; b.delete(d.ref); borradas++; if (++n >= 400) break; }
+                if (n) await b.commit();
+                const inc = await getDocs(query(collection(db, 'verificaciones_faciales'), where('fechaMs', '<', limite), limit(300)));
+                b = writeBatch(db); n = 0;
+                for (const d of inc.docs) { const x = d.data(); if (x.captura && x.estado !== 'pendiente') { b.update(d.ref, { captura: '', capturaBorrada: true }); vaciadas++; if (++n >= 400) break; } }
+                if (n) await b.commit();
+                const txt = `Última limpieza: ${borradas} captura(s) borrada(s) y ${vaciadas} imagen(es) de casos resueltos (anteriores a ${aj.retencionDias} días).`;
+                if (info) info.textContent = txt;
+                if (!silencioso) Swal.fire({ icon: 'success', title: 'Limpieza lista', text: txt, confirmButtonColor: '#1a73e8' });
+            } catch (e) {
+                console.warn('[facial] limpieza:', e);
+                if (!silencioso) Swal.fire({ icon: 'error', title: 'No se pudo limpiar', text: 'Revise las reglas de Firestore y su conexión.', confirmButtonColor: '#1a73e8' });
+            }
+        }
+
+        // ---------- estudiantes ----------
+        async function vfCargarEstudiantes() {
+            const body = document.getElementById('vf-est-body');
+            body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#9aa4b2;padding:24px">Cargando…</td></tr>';
+            try {
+                const [us, bi, ex] = await Promise.all([
+                    getDocs(collection(db, 'usuarios_seguros')), getDocs(collection(db, 'biometria')), getDocs(collection(db, 'config_biometria_exentos'))]);
+                const perfiles = new Map(bi.docs.map(d => [d.id, d.data()])), exentos = new Set(ex.docs.map(d => d.id));
+                vfEstCache = us.docs.filter(d => (d.data().rol || 'usuario') !== 'admin' && d.id !== ADMIN_EMAIL).map(d => ({
+                    email: d.id, nombre: (perfiles.get(d.id) || {}).nombre || '', registrado: perfiles.has(d.id), creadoMs: (perfiles.get(d.id) || {}).creadoMs || 0, exento: exentos.has(d.id) }));
+                vfPintarEstudiantes();
+            } catch (e) {
+                console.warn(e);
+                body.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#d93025;padding:24px">No se pudo leer. Publique las reglas de Firestore (README) y reintente.</td></tr>';
+            }
+        }
+        function vfPintarEstudiantes() {
+            const q = document.getElementById('vf-q').value.trim().toLowerCase();
+            const filas = vfEstCache.filter(e => !q || `${e.email} ${e.nombre}`.toLowerCase().includes(q));
+            document.getElementById('vf-est-body').innerHTML = filas.length ? filas.map(e => `<tr>
+                <td><b>${vfEsc(e.nombre || e.email)}</b>${e.nombre ? `<div class="vf-mail">${vfEsc(e.email)}</div>` : ''}</td>
+                <td>${e.registrado ? `<span class="vf-pill vf-si">Registrado${e.creadoMs ? ' · ' + new Date(e.creadoMs).toLocaleDateString('es-EC') : ''}</span>` : '<span class="vf-pill vf-no">Sin registrar</span>'}</td>
+                <td>${e.exento ? '<span class="vf-pill vf-ex">Eximido</span>' : '<span class="vf-pill vf-no">Exigida</span>'}</td>
+                <td>${e.registrado ? `<button type="button" class="pel" data-reset="${vfEsc(e.email)}"><i class="fas fa-rotate-left"></i> Restablecer rostro</button>` : ''}
+                    <button type="button" data-exento="${vfEsc(e.email)}">${e.exento ? 'Volver a exigir' : 'Eximir de cámara'}</button></td></tr>`).join('')
+                : '<tr><td colspan="4" style="text-align:center;color:#9aa4b2;padding:24px">Sin resultados.</td></tr>';
+        }
+        document.getElementById('vf-est-body').addEventListener('click', async (ev) => {
+            const r = ev.target.closest('[data-reset]'), x = ev.target.closest('[data-exento]');
+            if (r) {
+                const email = r.dataset.reset;
+                const c = await Swal.fire({ icon: 'warning', title: '¿Restablecer el rostro?', html: `Se borrará el registro facial de <b>${vfEsc(email)}</b>. Deberá registrarlo de nuevo en su próximo ingreso.`, showCancelButton: true, confirmButtonText: 'Sí, restablecer', cancelButtonText: 'Cancelar', confirmButtonColor: '#d93025' });
+                if (!c.isConfirmed) return;
+                try { await deleteDoc(doc(db, 'biometria', email)); registrarAdmin('facial_perfil_restablecido', email); await vfCargarEstudiantes(); }
+                catch (e) { console.warn(e); Swal.fire({ icon: 'error', title: 'No se pudo restablecer', confirmButtonColor: '#1a73e8' }); }
+            } else if (x) {
+                const email = x.dataset.exento, ya = vfEstCache.find(e => e.email === email)?.exento;
+                try {
+                    if (ya) await deleteDoc(doc(db, 'config_biometria_exentos', email));
+                    else await setDoc(doc(db, 'config_biometria_exentos', email), { email, por: ADMIN_EMAIL, fechaMs: Date.now() });
+                    registrarAdmin('facial_exencion', `${email}: ${ya ? 'vuelve a exigirse' : 'eximido'}`); await vfCargarEstudiantes();
+                } catch (e) { console.warn(e); Swal.fire({ icon: 'error', title: 'No se pudo guardar', confirmButtonColor: '#1a73e8' }); }
+            }
+        });
+
+        // ---------- revisores ----------
+        async function vfCargarRevisores() {
+            const cont = document.getElementById('vf-rev-lista');
+            cont.innerHTML = '<p class="rv-peq">Cargando…</p>';
+            try {
+                const s = await getDocs(collection(db, 'config_biometria_revisores'));
+                cont.innerHTML = s.empty ? '<p class="rv-peq">Todavía no hay revisores. Solo usted ve los casos.</p>'
+                    : s.docs.map(d => `<div class="vf-rev"><i class="fas fa-user-check" style="color:#1a73e8"></i><span>${vfEsc(d.id)}</span><button type="button" class="vf-btn" data-quitar="${vfEsc(d.id)}">Quitar</button></div>`).join('');
+            } catch (e) { cont.innerHTML = '<p class="rv-peq" style="color:#d93025">No se pudo leer. Publique las reglas de Firestore (README).</p>'; }
+        }
+        async function vfAgregarRevisor() {
+            const inp = document.getElementById('vf-rev-mail'); const email = inp.value.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { Swal.fire({ icon: 'info', title: 'Escriba un correo válido', confirmButtonColor: '#1a73e8' }); return; }
+            try { await setDoc(doc(db, 'config_biometria_revisores', email), { email, por: ADMIN_EMAIL, fechaMs: Date.now() }); inp.value = ''; registrarAdmin('facial_revisor', `Agregó a ${email}`); vfCargarRevisores(); }
+            catch (e) { console.warn(e); Swal.fire({ icon: 'error', title: 'No se pudo agregar', confirmButtonColor: '#1a73e8' }); }
+        }
+        document.getElementById('vf-rev-lista').addEventListener('click', async (ev) => {
+            const q = ev.target.closest('[data-quitar]'); if (!q) return;
+            try { await deleteDoc(doc(db, 'config_biometria_revisores', q.dataset.quitar)); registrarAdmin('facial_revisor', `Quitó a ${q.dataset.quitar}`); vfCargarRevisores(); }
+            catch (e) { console.warn(e); }
+        });
+
+        // ================================================================
         //  NAVEGACIÓN DE TABS
         // ================================================================
         window.changeTab = (id) => {
-            ['tab-preguntas', 'tab-materias', 'tab-apariencia', 'tab-excel', 'tab-users', 'tab-auditoria', 'tab-imprimir', 'tab-personajes'].forEach(t => {
+            ['tab-preguntas', 'tab-materias', 'tab-apariencia', 'tab-excel', 'tab-users', 'tab-auditoria', 'tab-imprimir', 'tab-personajes', 'tab-mantenimiento', 'tab-verificacion'].forEach(t => {
                 document.getElementById(t).classList.toggle('hidden', t !== id);
             });
             // Actualizar botones activos
-            ['btn-tab-preguntas', 'btn-tab-materias', 'btn-tab-apariencia', 'btn-tab-excel', 'btn-tab-users', 'btn-tab-auditoria', 'btn-tab-imprimir', 'btn-tab-personajes'].forEach(b => {
+            ['btn-tab-preguntas', 'btn-tab-materias', 'btn-tab-apariencia', 'btn-tab-excel', 'btn-tab-users', 'btn-tab-auditoria', 'btn-tab-imprimir', 'btn-tab-personajes', 'btn-tab-mantenimiento', 'btn-tab-verificacion'].forEach(b => {
                 document.getElementById(b).classList.remove('active');
             });
             document.getElementById(`btn-tab-${id.replace('tab-', '')}`).classList.add('active');
@@ -3724,8 +4190,172 @@
             if (id === 'tab-users') loadUsers();
             if (id === 'tab-auditoria') cargarAuditoria();
             if (id === 'tab-personajes') cargarPersonajesAdmin();
+            if (id === 'tab-verificacion') vfAbrir();
         };
 
+
+        // ================================================================
+        //  MÓDULO MANTENIMIENTO (documento config_app/mantenimiento)
+        // ================================================================
+        const MT = window.QZMant;
+        const MT_MENSAJE_BASE = 'Estamos aplicando una mejora al simulador. Vuelva a intentarlo en unos minutos.';
+        const MT_ANIMS = [['letrero', 'Letrero'], ['engranajes', 'Engranajes'], ['servidor', 'Servidor']];
+        let mtData = null, mtSucio = false, mtUnsub = null, mtTimer = null, mtCorreos = [], mtDisp = 'd';
+        const mt = (id) => document.getElementById(id);
+
+        function mtIniciar() {
+            if (mtUnsub || !MT) return;
+            MT.sincronizarReloj().then(mtActualizar);
+            mt('mt-anim').innerHTML = MT_ANIMS.map(([k, n]) =>
+                `<label><span>${MT.art(k)}</span><input type="radio" name="mt-anim" value="${k}"> ${n}</label>`).join('');
+            mtConectar();
+            mtUnsub = onSnapshot(doc(db, 'config_app', 'mantenimiento'), (snap) => {
+                mtData = snap.exists() ? snap.data() : null;
+                if (!mtSucio) mtVolcar();
+                mtActualizar();
+            }, (e) => {
+                console.warn('Mantenimiento:', e);
+                mt('mt-estado-sub').textContent = 'No se pudo leer la configuración. Revise las reglas de Firestore para config_app.';
+            });
+            mtTimer = setInterval(mtActualizar, 1000);
+        }
+
+        function mtConectar() {
+            const marcar = () => { mtSucio = true; mtActualizar(); };
+            ['mt-activo', 'mt-msg', 'mt-hora'].forEach(id => { mt(id).addEventListener('input', marcar); mt(id).addEventListener('change', marcar); });
+            mt('mt-anim').addEventListener('change', marcar);
+            mt('mt-auto').addEventListener('change', () => {
+                if (mt('mt-auto').checked && !mt('mt-hora').value) mt('mt-hora').value = MT.horaEcuador(MT.ahora() + 30 * 60000);
+                marcar();
+            });
+            document.querySelectorAll('#mt-auto-campos [data-min]').forEach(b => b.addEventListener('click', () => {
+                mt('mt-hora').value = MT.horaEcuador(MT.ahora() + parseInt(b.dataset.min, 10) * 60000); marcar();
+            }));
+            mt('mt-add').addEventListener('click', mtAgregarCorreo);
+            mt('mt-correo').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); mtAgregarCorreo(); } });
+            mt('mt-descartar').addEventListener('click', () => { mtSucio = false; mtVolcar(); mtActualizar(); });
+            mt('mt-guardar').addEventListener('click', mtGuardar);
+            mt('mt-dev-d').addEventListener('click', () => mtDispositivo('d'));
+            mt('mt-dev-m').addEventListener('click', () => mtDispositivo('m'));
+        }
+
+        function mtDispositivo(d) {
+            mtDisp = d;
+            mt('mt-marco').classList.toggle('movil', d === 'm');
+            mt('mt-dev-d').classList.toggle('act', d === 'd'); mt('mt-dev-m').classList.toggle('act', d === 'm');
+            mt('mt-dev-d').setAttribute('aria-pressed', d === 'd'); mt('mt-dev-m').setAttribute('aria-pressed', d === 'm');
+        }
+
+        // Pasa lo guardado al formulario
+        function mtVolcar() {
+            const d = mtData || {};
+            mt('mt-activo').checked = !!d.activo;
+            mt('mt-msg').value = d.mensaje || '';
+            const k = d.animacion || 'engranajes';
+            document.querySelectorAll('input[name="mt-anim"]').forEach(r => { r.checked = r.value === k; });
+            mt('mt-auto').checked = typeof d.finEnMs === 'number';
+            mt('mt-hora').value = typeof d.finEnMs === 'number' ? MT.horaEcuador(d.finEnMs) : '';
+            mtCorreos = Array.isArray(d.correosExentos) ? d.correosExentos.slice() : [];
+            mtPintarCorreos();
+        }
+
+        function mtLeer() {
+            const r = document.querySelector('input[name="mt-anim"]:checked');
+            return { activo: mt('mt-activo').checked, mensaje: mt('mt-msg').value.trim(), animacion: r ? r.value : 'engranajes',
+                auto: mt('mt-auto').checked, hora: mt('mt-hora').value };
+        }
+
+        function mtPintarCorreos() {
+            const cont = mt('mt-chips'); cont.innerHTML = '';
+            if (!mtCorreos.length) { cont.innerHTML = '<span class="mt-vacio">Nadie más tiene acceso permitido.</span>'; return; }
+            mtCorreos.forEach((c, i) => {
+                const chip = document.createElement('span'); chip.className = 'mt-chip';
+                const t = document.createElement('span'); t.textContent = c;
+                const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Quitar ' + c); b.innerHTML = '<i class="fas fa-xmark"></i>';
+                b.onclick = () => { mtCorreos.splice(i, 1); mtSucio = true; mtPintarCorreos(); mtActualizar(); };
+                chip.append(t, b); cont.appendChild(chip);
+            });
+        }
+
+        function mtAgregarCorreo() {
+            const inp = mt('mt-correo'); const c = inp.value.trim().toLowerCase();
+            if (!c) return;
+            if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(c)) { Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Escriba un correo válido (uno a la vez)', showConfirmButton: false, timer: 2500 }); return; }
+            if (!mtCorreos.includes(c)) mtCorreos.push(c);
+            inp.value = ''; mtSucio = true; mtPintarCorreos(); mtActualizar();
+        }
+
+        // Barra de estado, vista previa y pie: se refresca cada segundo y con cada cambio
+        function mtActualizar() {
+            if (!MT || !mt('mt-bar')) return;
+            const vig = MT.vigente(mtData);
+            mt('mt-bar').classList.toggle('on', vig);
+            const btn = mt('btn-tab-mantenimiento'); if (btn) btn.classList.toggle('mt-activo', vig);
+            if (vig) {
+                mt('mt-estado').textContent = 'Mantenimiento activo';
+                mt('mt-estado-sub').textContent = 'Activado ' + (mtData.activadoEn || '') + (mtData.activadoPor ? ' por ' + mtData.activadoPor : '') +
+                    (typeof mtData.finEnMs === 'number' ? ' · se reabre a las ' + MT.horaEcuador(mtData.finEnMs) : '');
+            } else if (mtData && mtData.activo) {
+                mt('mt-estado').textContent = 'Reabierto automáticamente';
+                mt('mt-estado-sub').textContent = 'La hora de reapertura ya pasó; el simulador funciona con normalidad.';
+            } else {
+                mt('mt-estado').textContent = 'Mantenimiento desactivado';
+                mt('mt-estado-sub').textContent = 'El simulador funciona con normalidad.';
+            }
+            const f = mtLeer();
+            mt('mt-auto-campos').classList.toggle('hidden', !f.auto);
+            mt('mt-sucio').textContent = mtSucio ? 'Tiene cambios sin guardar' : 'Sin cambios pendientes';
+            mt('mt-guardar').disabled = !mtSucio; mt('mt-descartar').disabled = !mtSucio;
+
+            // Vista previa
+            if (mt('mt-pv-anim').dataset.k !== f.animacion) { mt('mt-pv-anim').innerHTML = MT.art(f.animacion); mt('mt-pv-anim').dataset.k = f.animacion; }
+            mt('mt-pv-msg').textContent = f.mensaje || MT_MENSAJE_BASE;
+            const fin = f.auto && f.hora ? MT.calcularFin(f.hora) : null;
+            mt('mt-pv-cr-wrap').classList.toggle('hidden', !fin);
+            if (fin) {
+                mt('mt-pv-cr').textContent = MT.cuenta(fin - MT.ahora());
+                mt('mt-pv-hora').textContent = 'a las ' + MT.horaEcuador(fin) + ' (hora de Ecuador)';
+                const cuando = MT.diaEcuador(fin) === MT.diaEcuador(MT.ahora()) ? 'hoy' : 'mañana';
+                mt('mt-previa').textContent = `Se reabre ${cuando} a las ${MT.horaEcuador(fin)} (hora de Ecuador), dentro de ${MT.textoDuracion(fin - MT.ahora())}.`;
+            } else { mt('mt-previa').textContent = f.auto ? 'Elija la hora de reapertura.' : ''; }
+        }
+
+        async function mtGuardar() {
+            const f = mtLeer();
+            let fin = null;
+            if (f.activo && f.auto) {
+                if (!f.hora) { Swal.fire({ icon: 'info', title: 'Falta la hora', text: 'Elija la hora de reapertura o desmarque la reapertura automática.', confirmButtonColor: '#1a73e8' }); return; }
+                await MT.sincronizarReloj();
+                fin = MT.calcularFin(f.hora);
+                if (!fin) { Swal.fire({ icon: 'error', title: 'Hora no válida', confirmButtonColor: '#1a73e8' }); return; }
+            }
+            const estabaActivo = !!(mtData && mtData.activo);
+            if (f.activo) {
+                const cuando = fin ? `<br><br>Se reabrirá solo a las <b>${MT.horaEcuador(fin)}</b> (hora de Ecuador), dentro de ${MT.textoDuracion(fin - MT.ahora())}.` : '';
+                const r = await Swal.fire({ icon: 'warning', title: estabaActivo ? 'Guardar cambios' : 'Activar mantenimiento',
+                    html: `Los estudiantes no podrán usar el simulador mientras esté activo. Solo usted${mtCorreos.length ? ' y ' + mtCorreos.length + ' correo(s) permitido(s)' : ''} podrán entrar.${cuando}`,
+                    showCancelButton: true, confirmButtonText: estabaActivo ? 'Guardar' : 'Sí, activar', cancelButtonText: 'Cancelar', confirmButtonColor: '#1a73e8' });
+                if (!r.isConfirmed) return;
+            }
+            const u = auth.currentUser;
+            const datos = { activo: f.activo, mensaje: f.mensaje, animacion: f.animacion, reaperturaAuto: !!fin, finEnMs: fin || null, correosExentos: mtCorreos, actualizado: serverTimestamp() };
+            if (f.activo && !estabaActivo) {
+                datos.activadoPor = u.email;
+                datos.activadoEn = new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'short', timeStyle: 'short' });
+            }
+            try {
+                mt('mt-guardar').disabled = true;
+                await setDoc(doc(db, 'config_app', 'mantenimiento'), datos, { merge: true });
+                mtSucio = false;
+                registrarAdmin(f.activo ? 'mantenimiento_activado' : 'mantenimiento_guardado',
+                    `Modo mantenimiento ${f.activo ? 'ACTIVO' : 'desactivado'}` + (fin ? ` · reapertura ${MT.horaEcuador(fin)}` : '') + ` · ${mtCorreos.length} correo(s) permitido(s)`);
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: f.activo ? 'Mantenimiento activado' : 'Guardado', showConfirmButton: false, timer: 2500 });
+            } catch (e) {
+                console.error(e);
+                mtActualizar();
+                Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: e.message, confirmButtonColor: '#1a73e8' });
+            }
+        }
 
         // ================================================================
         //  MÓDULO IMPRIMIR PDF

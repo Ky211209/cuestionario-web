@@ -11,6 +11,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#185FA5">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="facial.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -241,6 +242,30 @@
     </div>
 
     <!-- ✅ FIX CRÍTICO: Cargar script.js como módulo ES (necesario para los imports de Firebase) -->
+    <!-- Pantalla de Modo Mantenimiento: la ven los estudiantes mientras el administrador la tenga activa (aparece y desaparece sola) -->
+    <div id="pantalla-mantenimiento" class="mant-pantalla hidden" role="alert" aria-live="polite">
+        <div class="mant-caja">
+            <div id="pm-animacion" class="mant-anim"></div>
+            <h1>QuizEli en mantenimiento</h1>
+            <div class="mant-raya"></div>
+            <p id="pm-mensaje" class="mant-msg">Estamos aplicando una mejora al simulador. Vuelva a intentarlo en unos minutos.</p>
+            <div id="pm-crono-wrap" class="mant-crono-wrap hidden">
+                <div class="mant-crono-et">El sistema se reabre en</div>
+                <div id="pm-crono" class="mant-crono" role="timer">--:--:--</div>
+                <div id="pm-crono-hora" class="mant-crono-et"></div>
+            </div>
+            <span class="mant-pill"><i></i>QuizEli — Simulador Académico</span>
+            <div><button type="button" id="pm-salir" class="mant-salir">Cerrar sesión</button></div>
+        </div>
+    </div>
+    <div id="mant-aviso" class="mant-aviso hidden" role="status"></div>
+
+    <!-- Verificación facial (facial.js): pantallas de registro/verificación, vista previa durante la actividad y aviso -->
+    <div id="pantalla-facial" class="fx hidden" role="dialog" aria-modal="true" aria-label="Verificación de identidad"></div>
+    <div id="fx-mini" class="fx-mini hidden" aria-hidden="true"><video id="fx-mini-v" data-fx="1" autoplay muted playsinline></video><span class="fx-mini-txt" id="fx-mini-txt">Verificación activa</span></div>
+    <div id="fx-aviso" class="fx-aviso hidden" role="alert"></div>
+
+    <script src="mantenimiento.js"></script>
     <script type="module" src="script.js"></script>
     <script src="acerca.js" defer></script>
 </body>
