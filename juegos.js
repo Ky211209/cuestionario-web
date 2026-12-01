@@ -336,7 +336,9 @@ function juegoLluvia(ctx) {
         cartas.forEach(c => { c.h = c.el.offsetHeight; });
         const hmax = Math.max(...cartas.map(c => c.h));
         cartas.forEach(c => { c.y = -c.h - Math.floor(c.k / cols) * (hmax + 14) - Math.random() * 24; c.el.style.transform = `translateY(${c.y}px)`; });
-        const seg = Math.max(4.5, 9.5 - i * 0.4);          // cada pregunta cae un poco más rápido
+        // tiempo de caída según lo que hay que leer (pregunta + opciones); acelera muy poco a lo largo del juego
+        const chars = q.t.length + q.o.reduce((s, o) => s + o.length, 0);
+        const seg = Math.max(18, 14 + chars / 22) * Math.max(0.8, 1 - i * 0.02);
         vel = (H + 40) / (seg * 1000);
     }
     function resolver(k) {
@@ -409,7 +411,8 @@ function juegoParejas(ctx) {
             if (hechas === PARES) ctx.retardo(700, fin);
         } else {
             bloqueo = true;
-            ctx.retardo(1100, () => { els[a].classList.remove('abierta'); els[c].classList.remove('abierta'); abiertas = []; bloqueo = false; });
+            els[a].classList.add('error'); els[c].classList.add('error');
+            ctx.retardo(1300, () => { [els[a], els[c]].forEach(x => x.classList.remove('abierta', 'error')); abiertas = []; bloqueo = false; });
         }
     });
     function fin() {
