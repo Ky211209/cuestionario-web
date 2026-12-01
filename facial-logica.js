@@ -18,6 +18,7 @@ export const AJUSTES_DEFECTO = {
     variasPersonas: 'alerta', // 'alerta' = solo registra · 'cerrar' = también cierra la sesión
     intentosLogin: 3,         // intentos al entrar antes del bloqueo temporal
     bloqueoLoginMin: 10,      // minutos de espera tras agotar los intentos
+    validezEntradaMin: 15,    // tras verificarse, no se vuelve a pedir al recargar o pasar entre el simulador y el panel (0 = siempre)
     faltasParaRevision: 2,    // a la 2.ª falta dentro de la ventana, el acceso queda en revisión
     ventanaDias: 30,          // ventana para contar faltas
     retencionDias: 30         // días que se conservan las capturas ya resueltas
@@ -36,6 +37,7 @@ export function normalizarAjustes(d) {
     num('esperaSinRostroSeg', 5, 60);
     num('intentosLogin', 2, 6);
     num('bloqueoLoginMin', 1, 120);
+    num('validezEntradaMin', 0, 240);
     num('faltasParaRevision', 1, 5);
     num('ventanaDias', 1, 365);
     num('retencionDias', 1, 365);

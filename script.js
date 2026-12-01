@@ -712,6 +712,7 @@ onAuthStateChanged(auth, async (user) => {
 
         cargarMaterias().finally(() => reanudarSiCorresponde());
     } else {
+        Facial.olvidarEntrada();   // al cerrar sesión se olvida la verificación de entrada
         detenerMantenimiento();
         ocultarPantallaCarga();
         document.getElementById('auth-screen').classList.remove('hidden');

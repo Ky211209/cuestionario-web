@@ -616,6 +616,18 @@ function pantallaCarga(texto) {
 // PUERTA DE INGRESO (se llama tras el inicio de sesión de Google)
 // Devuelve cuando la persona queda verificada (o exenta / sistema apagado).
 // ---------------------------------------------------------------
+// Memoria de la verificación de entrada (solo en esta pestaña): evita pedirla otra vez al recargar la página o
+// al pasar del simulador al panel. Se borra al cerrar sesión. El examen/estudio/juego siguen comprobando aparte.
+const CLAVE_ENTRADA = 'qz_fx_entrada';
+function entradaVigente() {
+    try {
+        const o = JSON.parse(sessionStorage.getItem(CLAVE_ENTRADA) || 'null');
+        return !!o && AJ.validezEntradaMin > 0 && o.e === API.usuario().email && Date.now() - o.t < AJ.validezEntradaMin * 60000 && Date.now() >= o.t;
+    } catch (e) { return false; }
+}
+function marcarEntrada() { try { sessionStorage.setItem(CLAVE_ENTRADA, JSON.stringify({ e: API.usuario().email, t: Date.now() })); } catch (e) { /* sin efecto */ } }
+function olvidarEntrada() { try { sessionStorage.removeItem(CLAVE_ENTRADA); } catch (e) { /* sin efecto */ } }
+
 async function puerta() {
     if (puertaEnCurso) return puertaEnCurso;
     puertaEnCurso = (async () => {
@@ -661,7 +673,7 @@ async function puerta() {
         if (!perfil) {
             const ok = await flujoRegistro();
             if (!ok) await new Promise(() => {});          // ya se cerró la sesión
-            res = 'ok';
+            res = 'ok'; marcarEntrada();
         } else {
             PERFIL = L.desempaquetarMuestras(perfil.muestras);
             if (!PERFIL.length) {
@@ -669,6 +681,7 @@ async function puerta() {
                     texto: 'Pida a la administración que lo restablezca para volver a registrarlo.', botones: btn('fx-salir', 'Cerrar sesión', 'sec') }));
                 await esperarBoton(['fx-salir']); API.cerrarSesion(); await new Promise(() => {});
             }
+            if (entradaVigente()) { ocultar(); return 'ok'; }   // verificada hace poco en esta pestaña
             if (!(await asegurarCamara())) await new Promise(() => {});
             const umbral = L.umbralEntrada(incidentes, Date.now(), AJ);
             res = await verificarConIntentos({ reto: true, umbral, titulo: 'Confirme que es usted',
@@ -677,6 +690,7 @@ async function puerta() {
                 puertaEnCurso = null; return puerta();
             }
             API.auditar('verificacion_facial_ok', { detalle: 'Ingreso verificado' });
+            marcarEntrada();
         }
         cerrarCamara();
         ocultar();
@@ -825,6 +839,7 @@ window.addEventListener('pagehide', () => { try { cerrarCamara(); } catch (e) { 
 export const Facial = {
     inicializar(api) { API = api; },
     puerta,
+    olvidarEntrada,
     antesDeActividad,
     iniciarVigilancia,
     detener,

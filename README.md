@@ -199,3 +199,6 @@ Límites que ninguna regla puede cubrir (exigirían Cloud Functions, de pago): c
 - **App Check (opcional, gratuito):** registre su sitio en Firebase → App Check con reCAPTCHA v3, pegue la clave pública en `APPCHECK_SITE_KEY` (en `script.js`, `admin.html` y `revision.html`), suba los archivos y compruebe que todo funciona; solo entonces active «Aplicar» para Firestore en la consola. Vacía, la protección queda desactivada y nada cambia.
 - Salir de la pantalla durante un examen/estudio queda registrado (`perder_foco`) y se avisa al regresar. La cámara tiene 12 s de gracia al volver para reconectarse.
 - Las cámaras virtuales (OBS, ManyCam…) no se bloquean, pero quedan en Auditoría como «Cámara virtual detectada».
+
+### Verificación al entrar y cambio de pantalla
+Una vez verificado el rostro al ingresar, no se vuelve a pedir al cambiar de pantalla (por ejemplo, del panel de administración al simulador) durante `validezEntradaMin` minutos (por defecto 15; se cambia en Admin → Verificación facial → Ajustes; 0 = pedir siempre). Se borra al cerrar sesión. Exámenes, estudio y juegos siguen verificando.
