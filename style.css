@@ -1682,3 +1682,7 @@ body.mant-bloqueo { overflow: hidden; }
     background: #fff4cc; color: #7a5600; border: 1px solid #f5dc8a; font-size: .78rem; font-weight: 700; line-height: 1.35; box-shadow: 0 6px 18px rgba(20, 35, 59, .18); }
 @media (max-width: 420px) { .mant-caja h1 { font-size: 1.25rem; } .mant-crono { font-size: 2.2rem; } }
 @media (prefers-reduced-motion: reduce) { .mant-pill i { animation: none; } }
+
+.aviso-actividad { font-size: .8rem; line-height: 1.45; color: #5d6c84; background: #f2f5fa; border: 1px solid #e3e8f0; border-radius: 10px; padding: 9px 12px; margin: 0 0 12px; }
+.aviso-actividad i { color: #1a73e8; margin-right: 4px; }
+body.dark .aviso-actividad { background: #1b2433; border-color: #2c3a52; color: #a9b6cc; }

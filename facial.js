@@ -101,7 +101,20 @@ async function abrirCamara() {
     stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false
     });
+    avisarSiCamaraVirtual(stream);
     return stream;
+}
+// Cámaras virtuales (OBS, ManyCam, etc.) permiten emitir un video en lugar de la persona. No se bloquea
+// (hay quien usa el teléfono como cámara), pero queda en Auditoría para revisarlo.
+const RE_CAMARA_VIRTUAL = /obs|virtual|manycam|snap camera|xsplit|vcam|e2esoft|splitcam|webcamoid/i;
+let camaraVirtualAvisada = false;
+function avisarSiCamaraVirtual(s) {
+    try {
+        const et = (s.getVideoTracks()[0] || {}).label || '';
+        if (camaraVirtualAvisada || !RE_CAMARA_VIRTUAL.test(et)) return;
+        camaraVirtualAvisada = true;
+        API.auditar('camara_virtual_detectada', { detalle: 'Dispositivo de video: ' + et.slice(0, 80) });
+    } catch (e) { /* sin efecto */ }
 }
 function cerrarCamara() {
     if (stream) stream.getTracks().forEach(t => t.stop());
@@ -675,7 +688,7 @@ async function antesDeActividad(ctx) {
     if (!(await asegurarCamara())) return false;
     const etiqueta = ctx.modo === 'examen' ? 'el examen' : ctx.modo === 'estudio' ? 'la sesión de estudio' : 'el juego';
     const res = await verificarConIntentos({ reto: false, umbral: AJ.umbralContinuo, titulo: 'Antes de comenzar',
-        sub: `Confirmaremos que es usted para iniciar ${etiqueta}.`, cancelable: true, ctx,
+        sub: `Confirmaremos que es usted para iniciar ${etiqueta}. Durante la actividad no cambie de ventana ni de aplicación: queda registrado.`, cancelable: true, ctx,
         tipoCaptura: ctx.modo === 'examen' ? 'inicio_examen' : ctx.modo === 'estudio' ? 'inicio_estudio' : 'inicio_juego' });
     if (res !== 'ok') { cerrarCamara(); ocultar(); return false; }
     ocultar();
@@ -717,13 +730,15 @@ function programar(ms) {
 
 async function comprobar() {
     const mia = vig; if (!mia || !mia.activo || mia.cerrando) return;
-    if (document.hidden) { programar(3000); return; }           // pestaña oculta: no se puede ver el video
+    if (document.hidden) { mia.estuvoOculto = true; programar(3000); return; }   // pestaña oculta: no se puede ver el video
+    if (mia.estuvoOculto) { mia.estuvoOculto = false; mia.gracia = Date.now() + 12000; }   // al volver, unos segundos para reconectar la cámara
     const v = $('fx-mini-v');
     let n = 0, dist = Infinity, camara = false;
     const viva = () => stream && stream.getVideoTracks().some(t => t.readyState === 'live');
     try {
         if (!viva()) { try { await abrirCamara(); await conectarVideo(v); } catch (e) { /* sigue sin cámara */ } }
         camara = !viva();
+        if (camara && Date.now() < (mia.gracia || 0)) { pintarMini('dudoso', 'Reconectando la cámara…'); programar(2000); return; }
         if (!camara && v.videoWidth) {
             await cargarMotor();
             const caras = await detectar(v, true);

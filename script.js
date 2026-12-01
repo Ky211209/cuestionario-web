@@ -18,6 +18,15 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+// App Check (reCAPTCHA v3, gratuito): hace que Firestore solo acepte peticiones que vengan de esta página.
+// Pegue aquí la clave PÚBLICA de reCAPTCHA v3 una vez registrada en Firebase → App Check. Vacía = desactivado.
+const APPCHECK_SITE_KEY = '';
+if (APPCHECK_SITE_KEY) {
+    try {
+        const ac = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js");
+        ac.initializeAppCheck(app, { provider: new ac.ReCaptchaV3Provider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+    } catch (e) { console.warn('App Check no se pudo iniciar:', e); }
+}
 const auth = getAuth(app);
 
 // Usar localStorage en vez de cookies → funciona en móvil sin bloqueo cross-domain
@@ -190,14 +199,26 @@ if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
 }
 
 // ── EVENTOS DE FOCO / PESTAÑA ─────────────────────────────────────────────────
+// Aviso al regresar: la persona debe saber que salir de la pantalla durante la actividad quedó registrado
+let salioDePantalla = false, ultimoAvisoRegreso = 0;
+function avisarRegreso() {
+    if (!salioDePantalla) return;
+    salioDePantalla = false;
+    if (Date.now() - ultimoAvisoRegreso < 4000) return;
+    ultimoAvisoRegreso = Date.now();
+    Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Salió de la pantalla',
+        text: 'Quedó registrado. Evite cambiar de ventana o de aplicación durante la actividad.', timer: 5000, showConfirmButton: false });
+}
 document.addEventListener('visibilitychange', () => {
     if (!extensionYaVerificada) return;
     const quizVisible = !document.getElementById('quiz-screen').classList.contains('hidden');
     if (!quizVisible) return;
     if (document.hidden) {
+        salioDePantalla = true;
         mostrarOverlayBloqueador('cambio_pestaña', false);
     } else {
         ocultarOverlay();
+        avisarRegreso();
     }
 });
 
@@ -206,9 +227,9 @@ if (!esMobil) {
     window.addEventListener('blur', () => {
         if (!extensionYaVerificada) return;
         const quizVisible = !document.getElementById('quiz-screen').classList.contains('hidden');
-        if (quizVisible) mostrarOverlayBloqueador('ventana_minimizada', false);
+        if (quizVisible) { salioDePantalla = true; mostrarOverlayBloqueador('ventana_minimizada', false); }
     });
-    window.addEventListener('focus', () => ocultarOverlay());
+    window.addEventListener('focus', () => { ocultarOverlay(); avisarRegreso(); });
 }
 
 // --- 4. PROTECCIÓN: CLIC DERECHO Y TECLADO ---
@@ -506,10 +527,12 @@ function formatearRespuestaLegible(resp) {
 // ================================================================
 // MODO MANTENIMIENTO (el administrador lo activa desde el panel; documento config_app/mantenimiento)
 // ================================================================
-let mantUnsub = null, mantData = null, mantTimer = null, mantCorreo = '', mantEsAdmin = false, mantClave = '';
+let mantUnsub = null, mantData = null, mantTimer = null, mantCorreo = '', mantEsAdmin = false, mantClave = '', mantExentoDoc = false;
 function iniciarMantenimiento(correo, esAdmin) {
     detenerMantenimiento();
-    mantCorreo = correo; mantEsAdmin = esAdmin;
+    mantCorreo = correo; mantEsAdmin = esAdmin; mantExentoDoc = false;
+    // Acceso durante el mantenimiento: cada persona consulta solo su propia ficha (la lista ya no es pública)
+    if (!esAdmin) getDoc(doc(db, 'config_mantenimiento_exentos', correo)).then(sn => { mantExentoDoc = sn.exists(); renderMantenimiento(); }).catch(() => {});
     if (window.QZMant) window.QZMant.sincronizarReloj().then(renderMantenimiento);
     try {
         mantUnsub = onSnapshot(doc(db, 'config_app', 'mantenimiento'),
@@ -523,7 +546,7 @@ function iniciarMantenimiento(correo, esAdmin) {
 function detenerMantenimiento() {
     if (mantUnsub) { mantUnsub(); mantUnsub = null; }
     if (mantTimer) { clearInterval(mantTimer); mantTimer = null; }
-    mantData = null; mantClave = '';
+    mantData = null; mantClave = ''; mantExentoDoc = false;
     document.body.classList.remove('mant-bloqueo');
     ['pantalla-mantenimiento', 'mant-aviso'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
 }
@@ -532,7 +555,7 @@ function renderMantenimiento() {
     const pant = document.getElementById('pantalla-mantenimiento'), aviso = document.getElementById('mant-aviso');
     if (!pant || !aviso) return;
     const vigente = M.vigente(mantData);
-    const exento = mantEsAdmin || M.exento(mantData, mantCorreo);
+    const exento = mantEsAdmin || mantExentoDoc || M.exento(mantData, mantCorreo);   // la lista antigua dentro del documento sigue valiendo hasta que se vuelva a guardar
     const bloquear = vigente && !exento;
 
     aviso.classList.toggle('hidden', !(vigente && exento));

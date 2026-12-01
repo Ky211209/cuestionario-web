@@ -1692,6 +1692,15 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
 
         const firebaseConfig = { apiKey: "AIzaSyAMQpnPJSdicgo5gungVOE0M7OHwkz4P9Y", authDomain: "autenticacion-8faac.firebaseapp.com", projectId: "autenticacion-8faac", storageBucket: "autenticacion-8faac.firebasestorage.app", appId: "1:939518706600:web:d28c3ec7de21da8379939d" };
         const app = initializeApp(firebaseConfig);
+        // App Check (reCAPTCHA v3, gratuito): hace que Firestore solo acepte peticiones que vengan de esta página.
+        // Pegue aquí la clave PÚBLICA de reCAPTCHA v3 una vez registrada en Firebase → App Check. Vacía = desactivado.
+        const APPCHECK_SITE_KEY = '';
+        if (APPCHECK_SITE_KEY) {
+            try {
+                const ac = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js");
+                ac.initializeAppCheck(app, { provider: new ac.ReCaptchaV3Provider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+            } catch (e) { console.warn('App Check no se pudo iniciar:', e); }
+        }
         const auth = getAuth(app);
         const db = getFirestore(app);
 
@@ -3598,6 +3607,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             sin_rostro_cierre:           { cat: 'seguridad', label: 'Sesión cerrada: sin rostro', alta: true },
             camara_perdida_cierre:       { cat: 'seguridad', label: 'Sesión cerrada: cámara desconectada', alta: true },
             varias_personas_alerta:      { cat: 'seguridad', label: 'Varias personas en cámara', alta: true },
+            camara_virtual_detectada:    { cat: 'seguridad', label: 'Cámara virtual detectada', alta: true },
             varias_personas_cierre:      { cat: 'seguridad', label: 'Sesión cerrada: varias personas', alta: true },
             facial_revisado:             { cat: 'admin', label: 'Revisó un caso facial' },
             facial_ajustes:              { cat: 'admin', label: 'Cambió ajustes faciales' },
@@ -4200,7 +4210,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
         const MT = window.QZMant;
         const MT_MENSAJE_BASE = 'Estamos aplicando una mejora al simulador. Vuelva a intentarlo en unos minutos.';
         const MT_ANIMS = [['letrero', 'Letrero'], ['engranajes', 'Engranajes'], ['servidor', 'Servidor']];
-        let mtData = null, mtSucio = false, mtUnsub = null, mtTimer = null, mtCorreos = [], mtDisp = 'd';
+        let mtData = null, mtSucio = false, mtUnsub = null, mtTimer = null, mtCorreos = [], mtDisp = 'd', mtExentosDb = null;
         const mt = (id) => document.getElementById(id);
 
         function mtIniciar() {
@@ -4209,8 +4219,11 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             mt('mt-anim').innerHTML = MT_ANIMS.map(([k, n]) =>
                 `<label><span>${MT.art(k)}</span><input type="radio" name="mt-anim" value="${k}"> ${n}</label>`).join('');
             mtConectar();
-            mtUnsub = onSnapshot(doc(db, 'config_app', 'mantenimiento'), (snap) => {
+            mtUnsub = onSnapshot(doc(db, 'config_app', 'mantenimiento'), async (snap) => {
                 mtData = snap.exists() ? snap.data() : null;
+                // Los correos con acceso viven en su propia colección (el documento de mantenimiento es público)
+                try { mtExentosDb = (await getDocs(collection(db, 'config_mantenimiento_exentos'))).docs.map(d => d.id); }
+                catch (e) { console.warn('Exentos de mantenimiento:', e); }
                 if (!mtSucio) mtVolcar();
                 mtActualizar();
             }, (e) => {
@@ -4255,7 +4268,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             document.querySelectorAll('input[name="mt-anim"]').forEach(r => { r.checked = r.value === k; });
             mt('mt-auto').checked = typeof d.finEnMs === 'number';
             mt('mt-hora').value = typeof d.finEnMs === 'number' ? MT.horaEcuador(d.finEnMs) : '';
-            mtCorreos = Array.isArray(d.correosExentos) ? d.correosExentos.slice() : [];
+            mtCorreos = (mtExentosDb && mtExentosDb.length) ? mtExentosDb.slice() : (Array.isArray(d.correosExentos) ? d.correosExentos.slice() : []);
             mtPintarCorreos();
         }
 
@@ -4338,13 +4351,18 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
                 if (!r.isConfirmed) return;
             }
             const u = auth.currentUser;
-            const datos = { activo: f.activo, mensaje: f.mensaje, animacion: f.animacion, reaperturaAuto: !!fin, finEnMs: fin || null, correosExentos: mtCorreos, actualizado: serverTimestamp() };
+            const datos = { activo: f.activo, mensaje: f.mensaje, animacion: f.animacion, reaperturaAuto: !!fin, finEnMs: fin || null, correosExentos: [], cantidadExentos: mtCorreos.length, actualizado: serverTimestamp() };
             if (f.activo && !estabaActivo) {
                 datos.activadoPor = u.email;
                 datos.activadoEn = new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'short', timeStyle: 'short' });
             }
             try {
                 mt('mt-guardar').disabled = true;
+                // Primero la lista de correos con acceso (así nadie queda fuera al activar) y luego el documento público
+                const previos = (mtExentosDb && mtExentosDb.length) ? mtExentosDb : [];
+                for (const c of mtCorreos) await setDoc(doc(db, 'config_mantenimiento_exentos', c), { correo: c, actualizadoMs: Date.now() });
+                for (const c of previos) if (!mtCorreos.includes(c)) await deleteDoc(doc(db, 'config_mantenimiento_exentos', c));
+                mtExentosDb = mtCorreos.slice();
                 await setDoc(doc(db, 'config_app', 'mantenimiento'), datos, { merge: true });
                 mtSucio = false;
                 registrarAdmin(f.activo ? 'mantenimiento_activado' : 'mantenimiento_guardado',

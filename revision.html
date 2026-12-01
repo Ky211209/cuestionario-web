@@ -68,6 +68,11 @@
             apiKey: "AIzaSyAMQpnPJSdicgo5gungVOE0M7OHwkz4P9Y", authDomain: "autenticacion-8faac.firebaseapp.com", projectId: "autenticacion-8faac",
             storageBucket: "autenticacion-8faac.firebasestorage.app", appId: "1:939518706600:web:d28c3ec7de21da8379939d"
         });
+        const APPCHECK_SITE_KEY = '';   // misma clave pública de reCAPTCHA v3 que en script.js
+        if (APPCHECK_SITE_KEY) {
+            try { const ac = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js"); ac.initializeAppCheck(app, { provider: new ac.ReCaptchaV3Provider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true }); }
+            catch (e) { console.warn('App Check:', e); }
+        }
         const auth = getAuth(app), db = getFirestore(app);
         setPersistence(auth, browserLocalPersistence).catch(() => {});
         const $ = (id) => document.getElementById(id);

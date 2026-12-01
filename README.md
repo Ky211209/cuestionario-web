@@ -178,3 +178,24 @@ Las capturas se borran solas a los 30 días al abrir la pestaña (la imagen del 
 - Ningún reconocimiento facial es infalible: mala luz, lentes, mascarilla o una cámara pobre pueden causar fallos. Por eso hay intentos, 3 comprobaciones seguidas y revisión humana. Ajuste los umbrales en Ajustes si ve demasiadas falsas alarmas.
 - El rostro es un **dato biométrico sensible**. El texto de consentimiento está en `facial.js` (función `textoConsentimiento`); conviene que lo revise la persona responsable de protección de datos de la institución.
 - La primera captura de un registro hecho por otra persona sería el punto débil: revise las fotos de registro en los casos que lo ameriten (botón «Ver foto del registro») y use «Restablecer rostro» si hace falta.
+
+
+## Reglas de seguridad (`firestore.rules`)
+
+El archivo `firestore.rules` es la versión completa y reemplaza a las reglas publicadas (parte de las suyas, con lo que cambia marcado como **[CAMBIA]**). Para aplicarlas: Firebase → Firestore Database → Reglas → pegar todo → Publicar. Guarde antes una copia de las reglas actuales.
+
+Qué cierra, sin servicios de pago:
+- **Banco de preguntas:** solo lo leen estudiantes autorizados (ficha en `usuarios_seguros` o las tres cuentas fijas de la aplicación), no cualquier cuenta de Google.
+- **`usuarios_seguros`:** cada estudiante lee solo su ficha y solo puede agregar su propio dispositivo, sin pasar del máximo ni borrar los demás.
+- **Auditoría:** cada persona registra solo a su nombre; solo la administradora lee y borra.
+- **Correos con acceso durante el mantenimiento:** ya no están en el documento público `config_app/mantenimiento`, sino en la colección `config_mantenimiento_exentos` (un documento por correo, que cada persona solo puede consultar). Al guardar el mantenimiento desde el panel se pasan solos; la lista antigua sigue valiendo hasta ese primer guardado.
+- Se agregaron `progreso_juegos` y las colecciones de verificación facial.
+
+Límites que ninguna regla puede cubrir (exigirían Cloud Functions, de pago): comprobar que una nota o puntaje sea verdadero, y evitar que alguien técnico altere la verificación facial en su navegador. Recomendado y gratuito: activar **App Check** en Firebase y restringir la clave de API por dominio.
+
+
+## App Check y avisos de actividad
+
+- **App Check (opcional, gratuito):** registre su sitio en Firebase → App Check con reCAPTCHA v3, pegue la clave pública en `APPCHECK_SITE_KEY` (en `script.js`, `admin.html` y `revision.html`), suba los archivos y compruebe que todo funciona; solo entonces active «Aplicar» para Firestore en la consola. Vacía, la protección queda desactivada y nada cambia.
+- Salir de la pantalla durante un examen/estudio queda registrado (`perder_foco`) y se avisa al regresar. La cámara tiene 12 s de gracia al volver para reconectarse.
+- Las cámaras virtuales (OBS, ManyCam…) no se bloquean, pero quedan en Auditoría como «Cámara virtual detectada».
