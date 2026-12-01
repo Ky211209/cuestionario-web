@@ -110,8 +110,10 @@ export class DetectorParpadeo {
         this.muestras++;
         if (!this.cerrado) this.base = this.base ? this.base * 0.9 + ear * 0.1 : ear;
         if (this.muestras < 4) return this.cuenta;
-        if (!this.cerrado && ear < this.base * 0.72) this.cerrado = true;
-        else if (this.cerrado && ear > this.base * 0.88) { this.cerrado = false; this.cuenta++; }
+        // Más sensible que antes (0.72/0.88): con poca luz, lentes o una cámara lenta el ojo "se cierra" solo
+        // en uno o dos cuadros y la caída medida es menor.
+        if (!this.cerrado && ear < this.base * 0.82) this.cerrado = true;
+        else if (this.cerrado && ear > this.base * 0.91) { this.cerrado = false; this.cuenta++; }
         return this.cuenta;
     }
 }

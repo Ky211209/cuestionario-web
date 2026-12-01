@@ -49,9 +49,9 @@ function cargarMotor() {
     return motor;
 }
 
-async function detectar(video, conDescriptor) {
+async function detectar(video, conDescriptor, tam = 320) {
     const fa = window.faceapi;
-    const opc = new fa.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+    const opc = new fa.TinyFaceDetectorOptions({ inputSize: tam, scoreThreshold: 0.5 });
     let t = fa.detectAllFaces(video, opc).withFaceLandmarks(true);
     if (conDescriptor) t = t.withFaceDescriptors();
     return await t;
@@ -220,8 +220,8 @@ function bucle(fn, timeoutMs) {
 }
 
 // Evalúa si hay exactamente un rostro utilizable y actualiza avisos. Devuelve la cara o null.
-async function unaCaraUtil(v, conDesc = false) {
-    const caras = await detectar(v, conDesc);
+async function unaCaraUtil(v, conDesc = false, tam = 320) {
+    const caras = await detectar(v, conDesc, tam);
     if (!caras.length) { setChips({}); setMsg('No vemos su rostro. Colóquese frente a la cámara.', 'aviso'); return null; }
     if (caras.length > 1) { setChips({ rostro: false }); setMsg('Debe aparecer solo usted frente a la cámara.', 'aviso'); return null; }
     const c = caras[0], b = c.detection.box;
@@ -382,7 +382,7 @@ async function cargarMotorConAviso() {
 async function tomarMuestras(modo) {
     const lentes = modo === 'lentes';   // registro adicional con/sin lentes: 1 de frente y 1 a cada lado, sin parpadeo
     const muestras = [];
-    let fase = 'frente', ultimo = 0, ladoPrimero = 0;
+    let fase = 'frente', ultimo = 0, ladoPrimero = 0, tParp = 0;
     const parp = new L.DetectorParpadeo();
     const sumar = (c) => { muestras.push({ desc: c.descriptor }); ultimo = performance.now(); setProg(muestras.length * (lentes ? 30 : 18)); };
     const conDesc = async (v, cond) => {            // vuelve a detectar con descriptor y confirma la pose
@@ -391,7 +391,7 @@ async function tomarMuestras(modo) {
     };
     const r = await bucle(async (v) => {
         if (performance.now() - ultimo < 650 && muestras.length) return;
-        const c = await unaCaraUtil(v, false);
+        const c = await unaCaraUtil(v, false, fase === 'parpadeo' ? 256 : 320);   // más rápido al buscar el parpadeo
         if (!c) return;
         const g = c._giro, d = Math.abs(g - 0.5);
 
@@ -405,9 +405,12 @@ async function tomarMuestras(modo) {
             setMsg('Ahora gírela hacia el otro lado', '');
             if (d > 0.11 && Math.sign(g - 0.5) === -ladoPrimero) { const k = await conDesc(v, x => Math.abs(x - 0.5) > 0.1 && Math.sign(x - 0.5) === -ladoPrimero); if (k) { sumar(k); if (lentes) return muestras; fase = 'parpadeo'; setPaso(3); } }
         } else if (fase === 'parpadeo') {
+            if (!tParp) tParp = performance.now();
             setMsg('Vuelva al frente y parpadee una vez', '');
             const n = parp.alimentar(L.ojosAbiertos(c.landmarks.positions));
-            if (n >= 1 && d < 0.1) { const k = await conDesc(v, x => Math.abs(x - 0.5) < 0.1); if (k) { sumar(k); return muestras; } }
+            // Si el parpadeo no se detecta (lentes, poca luz), tras 7 s se toma igual la muestra de frente:
+            // aquí el parpadeo solo da variedad al registro, la prueba de vida es la de cada ingreso.
+            if ((n >= 1 || performance.now() - tParp > 7000) && d < 0.1) { const k = await conDesc(v, x => Math.abs(x - 0.5) < 0.1); if (k) { sumar(k); return muestras; } }
         }
     }, 60000);
     return r === 'timeout' ? null : r;
@@ -462,7 +465,7 @@ async function guardarPerfil(lista, captura, captura2, conLentes) {
 async function pruebaDeIdentidad({ reto, umbral }) {
     const v = $('fx-v');
     let est = 'ubicar', buenos = 0, medidas = [], finales = [], retoDesde = 0, giroVisto = false;
-    const retoTipo = Math.random() < 0.5 ? 'parpadeo' : 'giro';
+    let retoActual = Math.random() < 0.5 ? 'parpadeo' : 'giro';
     const parp = new L.DetectorParpadeo();
     let mejor = Infinity;
 
@@ -488,12 +491,14 @@ async function pruebaDeIdentidad({ reto, umbral }) {
             return;
         }
         if (est === 'reto') {
-            if (performance.now() - retoDesde > 14000) return { ok: false, motivo: 'vida', distancia: mejor, captura: capturar(v) };
-            const caras = await detectar(v, false);
+            if (performance.now() - retoDesde > 18000) return { ok: false, motivo: 'vida', distancia: mejor, captura: capturar(v) };
+            const caras = await detectar(v, false, 256);
             if (caras.length !== 1) { setMsg('Debe aparecer solo usted frente a la cámara', 'aviso'); return; }
             const p = caras[0].landmarks.positions;
             setProg(55);
-            if (retoTipo === 'parpadeo') {
+            // Si el parpadeo no se detecta en 6 s (lentes, poca luz, cámara lenta), se cambia al giro de cabeza
+            if (retoActual === 'parpadeo' && performance.now() - retoDesde > 6000) { retoActual = 'giro'; giroVisto = false; }
+            if (retoActual === 'parpadeo') {
                 setMsg('Para confirmar que es usted: parpadee una vez', 'reto');
                 if (parp.alimentar(L.ojosAbiertos(p)) >= 1) est = 'final';
             } else {
