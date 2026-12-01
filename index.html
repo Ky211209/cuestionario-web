@@ -174,24 +174,23 @@
     <div class="container hidden" id="historial-screen">
         <div class="hist-head">
             <div>
-                <h2>Historial de Evaluaciones</h2>
-                <p>Registro de los exámenes realizados en la plataforma.</p>
+                <h2>Historial de evaluaciones</h2>
+                <p>Cómo van los exámenes de la plataforma.</p>
             </div>
-            <button type="button" id="hist-refrescar" class="hist-btn"><i class="fas fa-rotate"></i> <span>Actualizar</span></button>
+            <button type="button" id="hist-refrescar" class="hist-btn" title="Volver a leer los datos"><i class="fas fa-rotate"></i> <span>Actualizar</span></button>
         </div>
-        <div class="hist-tabs" role="tablist">
-            <button type="button" class="hist-tab active" data-htab="mio"><i class="far fa-user"></i> Mi Historial</button>
-            <button type="button" class="hist-tab" data-htab="todos"><i class="fas fa-users"></i> Todos los Usuarios</button>
-            <button type="button" class="hist-tab" data-htab="progreso"><i class="fas fa-chart-column"></i> Progreso</button>
+        <div class="hist-seg" role="tablist">
+            <button type="button" class="hist-tab active" data-htab="mio"><i class="far fa-user"></i> Mis exámenes</button>
+            <button type="button" class="hist-tab" data-htab="todos"><i class="fas fa-users"></i> Todos los usuarios</button>
+            <button type="button" class="hist-tab" data-htab="progreso"><i class="fas fa-table-cells"></i> Progreso</button>
         </div>
-        <div id="hist-stats" class="hist-stats"></div>
+        <div id="hist-resumen"></div>
         <div id="hist-filtros" class="hist-filtros">
-            <label class="hist-buscar"><i class="fas fa-magnifying-glass"></i><input type="search" id="hist-texto" placeholder="Buscar por materia o estudiante" autocomplete="off"></label>
-            <select id="hist-materia"><option value="">Todas las materias</option></select>
-            <select id="hist-estudiante"><option value="">Todos los estudiantes</option></select>
+            <label class="hist-buscar"><i class="fas fa-magnifying-glass"></i><input type="search" id="hist-texto" placeholder="Buscar estudiante, correo o materia" autocomplete="off"></label>
             <button type="button" id="hist-exportar" class="hist-btn"><i class="fas fa-file-excel"></i> <span>Exportar a Excel</span></button>
-            <button type="button" id="hist-limpiar" class="hist-link">Limpiar filtros</button>
+            <button type="button" id="hist-limpiar" class="hist-link">Limpiar</button>
         </div>
+        <div id="hist-chips" class="hist-chips" role="group" aria-label="Filtrar por materia"></div>
         <div id="hist-contenido"></div>
     </div>
 
