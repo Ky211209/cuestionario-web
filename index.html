@@ -12,16 +12,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body class="auth-mode">
+    <script>try{if(localStorage.getItem('qz_tema')==='dark')document.body.classList.add('dark');}catch(e){}</script>
     <div id="auth-bg" aria-hidden="true"></div>
     <header>
         <div class="logo">
             <i class="fa-solid fa-brain" style="color: #1a73e8;"></i>
             <h1>QuizEli <span class="subtitle">Académico</span></h1>
         </div>
+        <nav id="top-tabs" class="top-tabs hidden" aria-label="Secciones">
+            <button type="button" class="top-tab active" data-view="materias"><i class="fas fa-book-open"></i><span>Materias</span></button>
+            <button type="button" class="top-tab hidden" id="tab-historial" data-view="historial"><i class="fas fa-clock-rotate-left"></i><span>Historial</span></button>
+            <a class="top-tab hidden" id="tab-admin" href="admin.html"><i class="fas fa-user-shield"></i><span>Admin</span></a>
+        </nav>
         <div id="user-display" class="hidden" style="display: flex; align-items: center; gap: 10px;">
             <button id="btn-header-return" class="btn-back hidden"><i class="fas fa-arrow-left"></i> <span>Volver al Menú</span></button>
+            <button type="button" id="btn-tema" class="btn-tema" title="Modo oscuro / claro" aria-label="Cambiar entre modo claro y oscuro"><i class="fas fa-moon"></i></button>
             <div class="user-menu" id="user-menu">
                 <button type="button" id="user-menu-btn" class="user-menu-btn" aria-haspopup="true" aria-expanded="false" title="Menú de usuario">
+                    <img id="header-avatar" class="header-avatar hidden" alt="" referrerpolicy="no-referrer">
                     <span id="user-info"></span> <i class="fas fa-chevron-down" style="font-size:0.7rem"></i>
                 </button>
                 <div class="user-menu-panel" id="user-menu-panel" role="menu">
@@ -160,6 +168,31 @@
             </select>
         </div>
 
+    </div>
+
+    <!-- Historial de evaluaciones: solo lo ve la administradora -->
+    <div class="container hidden" id="historial-screen">
+        <div class="hist-head">
+            <div>
+                <h2>Historial de Evaluaciones</h2>
+                <p>Registro de los exámenes realizados en la plataforma.</p>
+            </div>
+            <button type="button" id="hist-refrescar" class="hist-btn"><i class="fas fa-rotate"></i> <span>Actualizar</span></button>
+        </div>
+        <div class="hist-tabs" role="tablist">
+            <button type="button" class="hist-tab active" data-htab="mio"><i class="far fa-user"></i> Mi Historial</button>
+            <button type="button" class="hist-tab" data-htab="todos"><i class="fas fa-users"></i> Todos los Usuarios</button>
+            <button type="button" class="hist-tab" data-htab="progreso"><i class="fas fa-chart-column"></i> Progreso</button>
+        </div>
+        <div id="hist-stats" class="hist-stats"></div>
+        <div id="hist-filtros" class="hist-filtros">
+            <label class="hist-buscar"><i class="fas fa-magnifying-glass"></i><input type="search" id="hist-texto" placeholder="Buscar por materia o estudiante" autocomplete="off"></label>
+            <select id="hist-materia"><option value="">Todas las materias</option></select>
+            <select id="hist-estudiante"><option value="">Todos los estudiantes</option></select>
+            <button type="button" id="hist-exportar" class="hist-btn"><i class="fas fa-file-excel"></i> <span>Exportar a Excel</span></button>
+            <button type="button" id="hist-limpiar" class="hist-link">Limpiar filtros</button>
+        </div>
+        <div id="hist-contenido"></div>
     </div>
 
     <div class="container hidden" id="quiz-screen">

@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, getCountFromServer, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, getCountFromServer, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 function getDeviceId() {
     let id = localStorage.getItem('device_id');
@@ -575,7 +575,8 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('setup-screen').classList.remove('hidden');
         document.body.classList.remove('auth-mode');
         document.getElementById('user-display').classList.remove('hidden');
-        document.getElementById('user-info').innerText = currentUserName.split(' ')[0].toUpperCase();
+        configurarPestanasSuperiores(esAdminUser);
+        document.getElementById('user-info').innerText = inicialesNombreApellido(currentUserName || userEmail);
         { const n=document.getElementById('um-nombre'), c=document.getElementById('um-email'), ad=document.getElementById('um-admin');
           if (n) n.textContent = currentUserName; if (c) c.textContent = userEmail;
           if (ad) ad.classList.toggle('hidden', !esAdminUser); }
@@ -597,6 +598,7 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('setup-screen').classList.add('hidden');
         document.body.classList.add('auth-mode');
         document.getElementById('user-display').classList.add('hidden');
+        ocultarPestanasSuperiores();
         if (adminLinkContainer) {
             adminLinkContainer.classList.add('hidden');
             adminLinkContainer.style.display = 'none';
@@ -1161,6 +1163,7 @@ document.getElementById('btn-start').onclick = async () => {
             currentIndex = 0;
         }
 
+        intentoRegistrado = false;
         startTimer();
         notificarExamenIniciado();
 
@@ -1272,6 +1275,27 @@ document.addEventListener('keydown', (e) => {
 });
 
 // 4. RENDERIZAR PREGUNTA
+// Modo estudio: en vez de pintar las opciones, se muestra al lado un visto verde (correcta) o una X roja (incorrecta elegida)
+function aplicarMarcasEstudio(question, userArr) {
+    const correctas = obtenerRespuestasCorrectas(question);
+    document.querySelectorAll('#options-container .option-button').forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.querySelectorAll('.opt-mark').forEach(m => m.remove());
+        btn.classList.remove('correct', 'incorrect');
+        const elegida = userArr.includes(idx);
+        btn.classList.toggle('selected', elegida);
+        let marca = null;
+        if (correctas.includes(idx)) marca = '<i class="fas fa-circle-check"></i>';
+        else if (elegida) marca = '<i class="fas fa-circle-xmark"></i>';
+        if (marca) {
+            const m = document.createElement('span');
+            m.className = 'opt-mark ' + (correctas.includes(idx) ? 'ok' : 'mal');
+            m.innerHTML = marca;
+            btn.appendChild(m);
+        }
+    });
+}
+
 function renderQuestion() {
     if (currentIndex >= questions.length) { finalizarExamen(); return; }
 
@@ -1357,12 +1381,7 @@ function renderQuestion() {
         }
 
         if (currentMode === "study" && yaRespondida) {
-            button.disabled = true;
-            const correctas = obtenerRespuestasCorrectas(question);
-            const respuestaGuardada = selectedAnswers[currentIndex];
-            const userArr = Array.isArray(respuestaGuardada) ? respuestaGuardada : [respuestaGuardada];
-            if (correctas.includes(index)) button.classList.add('correct');
-            else if (userArr.includes(index)) button.classList.add('incorrect');
+            button.disabled = true;   // las marcas ✓ / ✗ se agregan al terminar de dibujar las opciones
         } else if (preguntaMultiple) {
             const seleccionActual = currentMode === "study"
                 ? seleccionTemporalMultiple
@@ -1375,6 +1394,11 @@ function renderQuestion() {
         button.onclick = () => selectAnswer(index);
         optionsContainer.appendChild(button);
     });
+
+    if (currentMode === "study" && yaRespondida) {
+        const rg = selectedAnswers[currentIndex];
+        aplicarMarcasEstudio(question, Array.isArray(rg) ? rg : [rg]);
+    }
 
     if (currentMode === "study" && preguntaMultiple && !yaRespondida) {
         const btnConfirmar = document.createElement('button');
@@ -1606,12 +1630,7 @@ function confirmarRespuestaMultipleEstudio() {
     selectedAnswers[currentIndex] = seleccionTemporalMultiple.slice();
     const correctas = obtenerRespuestasCorrectas(question);
 
-    const buttons = document.querySelectorAll('.option-button');
-    buttons.forEach((btn, idx) => {
-        btn.disabled = true;
-        if (correctas.includes(idx)) btn.classList.add('correct');
-        else if (seleccionTemporalMultiple.includes(idx)) btn.classList.add('incorrect');
-    });
+    aplicarMarcasEstudio(question, seleccionTemporalMultiple.slice());
 
     const btnConfirmar = document.getElementById('btn-confirmar-multiple');
     if (btnConfirmar) btnConfirmar.remove();
@@ -1647,13 +1666,8 @@ function selectAnswer(optionIndex) {
         }
 
         // Opción única en estudio: feedback inmediato (comportamiento original)
-        buttons.forEach((btn, idx) => {
-            btn.disabled = true;
-            if (idx === question.respuesta) btn.classList.add('correct');
-            else if (idx === optionIndex) btn.classList.add('incorrect');
-        });
-
         selectedAnswers[currentIndex] = optionIndex;
+        aplicarMarcasEstudio(question, [optionIndex]);
 
         const optionsContainer = document.getElementById('options-container');
         const existingFeedback = document.getElementById('feedback-box');
@@ -1703,6 +1717,7 @@ function finalizarExamen() {
 
         const porcentaje = ((puntajeTotal / questions.length) * 100).toFixed(1);
         const resumenBloques = htmlResumenBloques();
+        registrarIntentoExamen(correctas, parseFloat(porcentaje));
 
         let tiempoTexto;
         if (tiempoLimiteSegundos > 0) {
@@ -1736,48 +1751,125 @@ function finalizarExamen() {
 }
 
 // 7. RESULTADOS DETALLADOS
+// Cuadrícula en columnas, en el mismo orden de las preguntas y repartida en páginas.
+// Correctas: solo el número con un visto verde. Incorrectas: X roja, tu respuesta y la correcta (letra + contenido).
+const RESULTADOS_POR_PAGINA = 20;
+
+// "B) contenido" de cada opción indicada (soporta una imagen como contenido de la opción)
+function htmlOpcionesConContenido(q, indices) {
+    if (!Array.isArray(indices)) indices = (indices === null || indices === undefined) ? [] : [indices];
+    if (indices.length === 0) return '<em>Sin responder</em>';
+    return indices.slice().sort((a, b) => a - b).map(i => {
+        const op = q.opciones ? q.opciones[i] : '';
+        const letra = String.fromCharCode(65 + i);
+        const cuerpo = esOpcionImagen(op)
+            ? `<img src="${escHtml(op)}" alt="Opción ${letra}" class="res-opt-img">`
+            : escHtml(String(op === undefined ? '' : op));
+        return `<span class="res-opt"><b>${letra})</b> ${cuerpo}</span>`;
+    }).join('');
+}
+
+function htmlDetalleIncorrecta(q, userAnswer) {
+    let tuya, correcta;
+    if (esPreguntaTexto(q)) {
+        tuya = respuestaVacia(q, userAnswer) ? '<em>Sin responder</em>' : escHtml(String(userAnswer));
+        correcta = escHtml(q.respuestas_aceptadas[0]);
+    } else if (esPreguntaDesplegables(q)) {
+        tuya = textoRespuestaDesplegables(q, userAnswer);
+        correcta = textoCorrectasDesplegables(q);
+    } else {
+        tuya = htmlOpcionesConContenido(q, userAnswer);
+        correcta = htmlOpcionesConContenido(q, obtenerRespuestasCorrectas(q));
+    }
+    return `<div class="res-linea res-tuya"><span>Tu respuesta</span><div>${tuya}</div></div>
+            <div class="res-linea res-correcta"><span>Respuesta correcta</span><div>${correcta}</div></div>`;
+}
+
 function mostrarResultadosDetallados(correctas) {
     const container = document.getElementById('quiz-screen');
     enPantallaResultados = true;
     actualizarNavegador();   // oculta el panel de navegación
+
+    const total = questions.length;
+    const paginas = Math.max(1, Math.ceil(total / RESULTADOS_POR_PAGINA));
+    let pagina = 1;
+
     container.innerHTML = `
         <div style="text-align:left;"><button onclick="volverAlMenu()" class="btn-back-menu"><i class="fas fa-home"></i> Volver al Menú</button></div>
         <h2 style="color:#1a73e8;margin-bottom:20px;">Resultados Detallados</h2>
-        <div style="text-align:center;margin-bottom:30px;">
-            <div style="font-size:3rem;color:${correctas >= questions.length * 0.7 ? '#34a853' : '#ea4335'};">
-                ${((correctas / questions.length) * 100).toFixed(1)}%
+        <div style="text-align:center;margin-bottom:24px;">
+            <div style="font-size:3rem;color:${correctas >= total * 0.7 ? '#34a853' : '#ea4335'};">
+                ${((correctas / total) * 100).toFixed(1)}%
             </div>
-            <p style="color:#666;">Correctas: ${correctas} / ${questions.length}</p>
+            <p style="color:#666;">Correctas: ${correctas} / ${total}</p>
             ${htmlResumenBloques()}
         </div>
-        <div id="detailed-results"></div>
+        <div class="res-pager" id="res-pager-top"></div>
+        <div id="detailed-results" class="res-grid"></div>
+        <div class="res-pager" id="res-pager-bottom"></div>
         <button onclick="volverAlMenu()" class="btn-primary" style="margin-top:20px;">Volver al Menú</button>
     `;
 
     const resultsDiv = document.getElementById('detailed-results');
-    questions.forEach((q, idx) => {
-        const userAnswer = selectedAnswers[idx];
-        const { esCorrectaExacta } = evaluarRespuesta(q, userAnswer);
-        const isCorrect = esCorrectaExacta;
-        const resultCard = document.createElement('div');
-        resultCard.style.cssText = `
-            background:${isCorrect ? 'linear-gradient(135deg, #1a73e8, #155eef)' : '#fce8e6'};color:${isCorrect ? '#ffffff' : '#333'};padding:15px;border-radius:8px;
-            margin-bottom:15px;text-align:left;border-left:4px solid ${isCorrect ? '#155eef' : '#ea4335'};
-        `;
-        resultCard.innerHTML = `
-            ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
-            <p style="font-weight:bold;margin-bottom:8px;">${idx + 1}. ${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
-            <p style="${isCorrect ? 'color:rgba(255,255,255,0.85);' : 'color:#666;'}font-size:0.9rem;">
-                ${esPreguntaTexto(q)
-                    ? `Tu respuesta: <strong>${userAnswer === null || userAnswer === undefined || String(userAnswer).trim() === '' ? '<em>sin responder</em>' : escHtml(String(userAnswer))}</strong><br>Respuesta correcta: <strong>${escHtml(q.respuestas_aceptadas[0])}</strong>`
-                    : esPreguntaDesplegables(q)
-                    ? `Tu respuesta:<br><strong>${textoRespuestaDesplegables(q, userAnswer)}</strong><br><br>Respuesta correcta:<br><strong>${textoCorrectasDesplegables(q)}</strong>`
-                    : `Tu respuesta: <strong>${formatearRespuestaLegible(userAnswer)}</strong><br>
-                Respuesta correcta: <strong>${formatearRespuestaLegible(obtenerRespuestasCorrectas(q))}</strong>`}
-            </p>
-        `;
-        resultsDiv.appendChild(resultCard);
-    });
+
+    function pintarPaginador() {
+        let html = '';
+        if (paginas > 1) {
+            html += `<button type="button" class="res-pg-nav" data-p="${pagina - 1}" ${pagina === 1 ? 'disabled' : ''} aria-label="Página anterior"><i class="fas fa-chevron-left"></i></button>`;
+            for (let p = 1; p <= paginas; p++) {
+                const desde = (p - 1) * RESULTADOS_POR_PAGINA + 1;
+                const hasta = Math.min(p * RESULTADOS_POR_PAGINA, total);
+                html += `<button type="button" class="res-pg ${p === pagina ? 'activa' : ''}" data-p="${p}" title="Preguntas ${desde} a ${hasta}">${p}</button>`;
+            }
+            html += `<button type="button" class="res-pg-nav" data-p="${pagina + 1}" ${pagina === paginas ? 'disabled' : ''} aria-label="Página siguiente"><i class="fas fa-chevron-right"></i></button>`;
+        }
+        document.getElementById('res-pager-top').innerHTML = html;
+        document.getElementById('res-pager-bottom').innerHTML = html;
+    }
+
+    function pintarPagina() {
+        const desde = (pagina - 1) * RESULTADOS_POR_PAGINA;
+        const hasta = Math.min(desde + RESULTADOS_POR_PAGINA, total);
+        resultsDiv.innerHTML = '';
+        for (let idx = desde; idx < hasta; idx++) {
+            const q = questions[idx];
+            const userAnswer = selectedAnswers[idx];
+            const { esCorrectaExacta } = evaluarRespuesta(q, userAnswer);
+            const item = document.createElement('div');
+            if (esCorrectaExacta) {
+                item.className = 'res-item res-ok';
+                item.innerHTML = `<span class="res-num">${idx + 1}</span><i class="fas fa-circle-check res-icono"></i>`;
+                item.title = `Pregunta ${idx + 1}: correcta`;
+            } else {
+                item.className = 'res-item res-mal';
+                item.innerHTML = `
+                    <div class="res-mal-cab">
+                        <span class="res-num">${idx + 1}</span>
+                        <i class="fas fa-circle-xmark res-icono"></i>
+                    </div>
+                    <div class="res-mal-cuerpo">
+                        ${bloquesExamenActivos && q._bloque ? `<span class="res-bloque-tag">${escHtml(q._bloque)}</span>` : ''}
+                        <p class="res-pregunta">${q.texto || q.explicacion || q.pregunta || 'Sin texto'}</p>
+                        ${htmlDetalleIncorrecta(q, userAnswer)}
+                    </div>`;
+            }
+            resultsDiv.appendChild(item);
+        }
+        pintarPaginador();
+    }
+
+    container.querySelectorAll('.res-pager').forEach(pg => pg.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-p]');
+        if (!b || b.disabled) return;
+        const p = parseInt(b.dataset.p, 10);
+        if (isNaN(p) || p < 1 || p > paginas) return;
+        pagina = p;
+        pintarPagina();
+        const cab = container.querySelector('h2');
+        if (cab && cab.scrollIntoView) cab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+
+    pintarPagina();
 }
 
 // ================================================================
@@ -1814,7 +1906,13 @@ function actualizarNavegador() {
 
     const estructurado = currentMode === 'exam' && !!bloquesExamenActivos;
     const agrupar = estructurado || navAgrupado;
-    const hasta = estructurado ? questions.length - 1 : Math.min(maxVisitado, questions.length - 1);
+    const hasta = questions.length - 1;   // todos los números visibles desde el inicio
+
+    // Columnas según el total de preguntas, para que quepan en pantalla (con barra de desplazamiento si hace falta)
+    const total = questions.length;
+    const cols = total <= 24 ? 4 : total <= 60 ? 5 : 6;
+    nav.dataset.cols = String(cols);
+    nav.style.setProperty('--qn-cols', cols);
 
     let html = '', abierto = false, grupoActual = null;
     for (let i = 0; i <= hasta; i++) {
@@ -2043,7 +2141,31 @@ function iniciales(texto) {
     const b = partes.length > 1 ? (partes[1][0] || '') : '';
     return (a + b).toUpperCase() || '?';
 }
+// Iniciales de primer nombre + primer apellido (ej. "KATTY ELIZABETH HOLGUIN BRITO" → "KH").
+// Con 4 o más palabras: 1.ª y 3.ª; con 2 o 3 palabras: 1.ª y 2.ª.
+function inicialesNombreApellido(texto) {
+    const partes = String(texto || '').split('@')[0].trim().split(/\s+/).filter(Boolean);
+    if (partes.length === 0) return '?';
+    const a = partes[0][0] || '';
+    const segunda = partes.length >= 4 ? partes[2] : partes[1];
+    const b = segunda ? segunda[0] : '';
+    return (a + b).toUpperCase() || '?';
+}
+window.inicialesNombreApellido = inicialesNombreApellido;
+
 function actualizarAvatarUsuario(photoURL, nombreParaIniciales) {
+    // Foto de perfil junto a las iniciales en el botón del encabezado
+    const hImg = document.getElementById('header-avatar');
+    if (hImg) {
+        if (photoURL) {
+            hImg.onerror = () => hImg.classList.add('hidden');
+            hImg.onload = () => hImg.classList.remove('hidden');
+            hImg.src = photoURL;
+        } else {
+            hImg.removeAttribute('src');
+            hImg.classList.add('hidden');
+        }
+    }
     const img = document.getElementById('user-avatar');
     const fallback = document.getElementById('user-avatar-fallback');
     if (!img || !fallback) return;
@@ -2113,6 +2235,7 @@ function volverAlMenu() {
     currentMateria = ""; currentMode = ""; tiempoRestante = 0;
     seleccionTemporalMultiple = [];
     bloquesExamenActivos = null; navAgrupado = false; marcadas = new Set(); maxVisitado = 0; sinGuardarAvance = false;
+    intentoRegistrado = false;
     actualizarNavegador();
     if (typeof ocultarZoomImagen === 'function') ocultarZoomImagen();
 
@@ -2257,6 +2380,302 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - ultimaRevision > 60000) revisionAutomatica();
 });
 window.addEventListener('online', revisionAutomatica);
+
+// ================================================================
+// PESTAÑAS SUPERIORES + MODO OSCURO
+// La barra solo cambia de vista (Materias / Historial); no toca la lógica de las materias.
+// ================================================================
+let vistaActual = 'materias';
+
+function configurarPestanasSuperiores(esAdmin) {
+    document.getElementById('top-tabs').classList.remove('hidden');
+    document.getElementById('tab-historial').classList.toggle('hidden', !esAdmin);
+    document.getElementById('tab-admin').classList.toggle('hidden', !esAdmin);
+    mostrarVista('materias');
+}
+function ocultarPestanasSuperiores() {
+    document.getElementById('top-tabs').classList.add('hidden');
+    document.getElementById('historial-screen').classList.add('hidden');
+    vistaActual = 'materias';
+}
+
+function mostrarVista(vista) {
+    if (vista === 'historial' && currentUserEmail !== ADMIN_EMAIL) vista = 'materias';   // solo administradora
+    if (hayQuizActivo()) return;                                                         // en un examen/estudio no se cambia de vista
+    vistaActual = vista;
+    document.getElementById('setup-screen').classList.toggle('hidden', vista !== 'materias');
+    document.getElementById('historial-screen').classList.toggle('hidden', vista !== 'historial');
+    document.querySelectorAll('#top-tabs .top-tab[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === vista));
+    if (vista === 'historial') abrirHistorial();
+    window.scrollTo(0, 0);
+}
+
+document.getElementById('top-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('.top-tab[data-view]');
+    if (b) mostrarVista(b.dataset.view);
+});
+
+(function conectarTema() {
+    const btn = document.getElementById('btn-tema');
+    const pintar = () => {
+        const oscuro = document.body.classList.contains('dark');
+        btn.innerHTML = oscuro ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        btn.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    };
+    pintar();
+    btn.onclick = () => {
+        const oscuro = document.body.classList.toggle('dark');
+        try { localStorage.setItem('qz_tema', oscuro ? 'dark' : 'light'); } catch (e) { /* sin almacenamiento */ }
+        pintar();
+    };
+})();
+
+// ================================================================
+// HISTORIAL DE EVALUACIONES
+// Cada examen terminado se guarda en la colección "historial_intentos".
+// Solo la administradora ve la pestaña (reglas de Firestore: ver README).
+// ================================================================
+const UMBRAL_APROBADO = 70;            // % mínimo para "Aprobado" (el mismo umbral del color del resultado)
+const COLECCION_HISTORIAL = 'historial_intentos';
+let intentoRegistrado = false;         // evita guardar dos veces el mismo examen
+
+function duracionExamenSegundos() {
+    if (tiempoLimiteSegundos > 0) return Math.max(0, tiempoLimiteSegundos - tiempoRestante);
+    const m = (document.getElementById('timer-display')?.textContent || '').match(/^(\d+):(\d{2})$/);
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 0;
+}
+
+// Guarda el resultado de un examen terminado. Nunca interrumpe el examen si algo falla.
+async function registrarIntentoExamen(correctas, porcentaje) {
+    if (intentoRegistrado || currentMode !== 'exam' || !currentUserEmail) return;
+    intentoRegistrado = true;
+    try {
+        const mat = materiasMenu.find(m => m.id === currentMateria);
+        await addDoc(collection(db, COLECCION_HISTORIAL), {
+            email: currentUserEmail,
+            nombre: currentUserName || currentUserEmail,
+            materiaId: currentMateria,
+            materia: mat ? mat.nombre : currentMateria,
+            modo: 'examen',
+            correctas,
+            total: questions.length,
+            porcentaje,
+            aprobado: porcentaje >= UMBRAL_APROBADO,
+            duracionSeg: duracionExamenSegundos(),
+            fechaMs: Date.now(),
+            fecha: serverTimestamp()
+        });
+    } catch (e) {
+        console.warn('No se pudo guardar el historial del examen:', e);
+    }
+}
+
+let histDatos = [];                    // todos los intentos leídos (más recientes primero)
+let histCargado = false;
+let histTab = 'mio';
+let histErrorCarga = '';
+
+async function cargarHistorial(forzar) {
+    if (histCargado && !forzar) return;
+    const cont = document.getElementById('hist-contenido');
+    cont.innerHTML = '<p class="hist-vacio"><i class="fas fa-spinner fa-spin"></i> Cargando historial…</p>';
+    try {
+        const snap = await getDocs(query(collection(db, COLECCION_HISTORIAL), orderBy('fechaMs', 'desc'), limit(2000)));
+        histDatos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        histErrorCarga = '';
+        histCargado = true;
+    } catch (e) {
+        console.warn('No se pudo leer el historial:', e);
+        histDatos = [];
+        histErrorCarga = (e && e.code === 'permission-denied')
+            ? 'Firestore no permite leer el historial todavía. Revise las reglas de seguridad (ver README).'
+            : 'No se pudo cargar el historial. Intente de nuevo.';
+    }
+    pintarHistorial();
+}
+
+function abrirHistorial() { cargarHistorial(false); pintarHistorial(); }
+
+function histFormatoFecha(ms) {
+    if (!ms) return '—';
+    const d = new Date(ms);
+    return d.toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' +
+        d.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+}
+function histFormatoDuracion(seg) {
+    seg = Math.max(0, Math.round(seg || 0));
+    return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
+}
+function histPct(n) { return `${(Math.round((n || 0) * 10) / 10).toFixed(1)}%`; }
+function histClaseNota(p) { return p >= UMBRAL_APROBADO ? 'nota-ok' : p >= 50 ? 'nota-medio' : 'nota-mal'; }
+
+// Intentos de la pestaña actual con los filtros aplicados
+function histFiltrados() {
+    const q = normalizarTexto(document.getElementById('hist-texto').value).trim();
+    const mat = document.getElementById('hist-materia').value;
+    const est = document.getElementById('hist-estudiante').value;
+    return histDatos.filter(r => {
+        if (histTab === 'mio' && r.email !== currentUserEmail) return false;
+        if (mat && r.materiaId !== mat) return false;
+        if (histTab === 'todos' && est && r.email !== est) return false;
+        if (q && !normalizarTexto(`${r.materia} ${r.nombre} ${r.email}`).includes(q)) return false;
+        return true;
+    });
+}
+
+function histOpcionesFiltros() {
+    const selM = document.getElementById('hist-materia'), selE = document.getElementById('hist-estudiante');
+    const vm = selM.value, ve = selE.value;
+    const materias = new Map(), est = new Map();
+    histDatos.forEach(r => { materias.set(r.materiaId, r.materia || r.materiaId); est.set(r.email, r.nombre || r.email); });
+    selM.innerHTML = '<option value="">Todas las materias</option>' +
+        [...materias].sort((a, b) => String(a[1]).localeCompare(String(b[1]))).map(([id, n]) => `<option value="${escHtml(id)}">${escHtml(n)}</option>`).join('');
+    selE.innerHTML = '<option value="">Todos los estudiantes</option>' +
+        [...est].sort((a, b) => String(a[1]).localeCompare(String(b[1]))).map(([em, n]) => `<option value="${escHtml(em)}">${escHtml(n)} (${escHtml(em)})</option>`).join('');
+    selM.value = materias.has(vm) ? vm : '';
+    selE.value = est.has(ve) ? ve : '';
+}
+
+function histHtmlTarjetas(filas) {
+    const n = filas.length;
+    const prom = n ? filas.reduce((a, r) => a + (r.porcentaje || 0), 0) / n : 0;
+    const apr = filas.filter(r => (r.porcentaje || 0) >= UMBRAL_APROBADO).length;
+    const tasa = n ? (apr / n) * 100 : 0;
+    const t = (icono, clase, valor, etiqueta) =>
+        `<div class="hist-stat ${clase}"><i class="${icono}"></i><strong>${valor}</strong><span>${etiqueta}</span></div>`;
+    return t('fas fa-clipboard-check', 'st-azul', n, 'Exámenes realizados') +
+        t('fas fa-trophy', 'st-verde', histPct(prom), 'Promedio general') +
+        t('fas fa-circle-check', 'st-verde', apr, 'Exámenes aprobados') +
+        t('fas fa-arrow-trend-up', 'st-naranja', histPct(tasa), 'Tasa de aprobación');
+}
+
+function histHtmlTabla(filas) {
+    if (!filas.length) {
+        return `<p class="hist-vacio">${histCargado ? 'Aún no hay exámenes que coincidan.' : ''}</p>`;
+    }
+    const mostrarEst = histTab === 'todos';
+    const cuerpo = filas.map(r => {
+        const p = r.porcentaje || 0, ok = p >= UMBRAL_APROBADO;
+        return `<tr>
+            ${mostrarEst ? `<td class="h-est"><strong>${escHtml(r.nombre || r.email)}</strong><small>${escHtml(r.email)}</small></td>` : ''}
+            <td class="h-mat">${escHtml(r.materia || r.materiaId)}</td>
+            <td class="h-punt"><b class="${histClaseNota(p)}">${histPct(p)}</b><small>${r.correctas}/${r.total} correctas</small></td>
+            <td class="h-fecha">${histFormatoFecha(r.fechaMs)}</td>
+            <td class="h-dur">${histFormatoDuracion(r.duracionSeg)}</td>
+            <td><span class="h-estado ${ok ? 'ok' : 'mal'}"><i class="fas ${ok ? 'fa-check' : 'fa-xmark'}"></i> ${ok ? 'Aprobado' : 'Reprobado'}</span></td>
+        </tr>`;
+    }).join('');
+    return `<div class="hist-tabla-wrap"><table class="hist-tabla">
+        <thead><tr>${mostrarEst ? '<th>Estudiante</th>' : ''}<th>Materia</th><th>Puntuación</th><th>Fecha</th><th>Duración</th><th>Estado</th></tr></thead>
+        <tbody>${cuerpo}</tbody></table></div>`;
+}
+
+// Agrupa intentos por una clave y calcula promedio, mejor nota y aprobación
+function histAgrupar(filas, clave, nombre) {
+    const g = new Map();
+    filas.forEach(r => {
+        const k = clave(r);
+        if (!g.has(k)) g.set(k, { nombre: nombre(r), sub: '', n: 0, suma: 0, mejor: 0, apr: 0 });
+        const x = g.get(k);
+        x.n++; x.suma += r.porcentaje || 0; x.mejor = Math.max(x.mejor, r.porcentaje || 0);
+        if ((r.porcentaje || 0) >= UMBRAL_APROBADO) x.apr++;
+    });
+    return [...g.values()].map(x => ({ ...x, prom: x.suma / x.n })).sort((a, b) => b.prom - a.prom);
+}
+function histHtmlBarras(titulo, icono, grupos, conSub) {
+    if (!grupos.length) return '';
+    return `<section class="hist-prog"><h3><i class="${icono}"></i> ${titulo}</h3>${grupos.map(g => `
+        <div class="hist-barra-fila">
+            <div class="hb-nombre"><strong>${escHtml(g.nombre)}</strong>${conSub ? `<small>${escHtml(g.sub)}</small>` : ''}</div>
+            <div class="hb-barra"><i class="${histClaseNota(g.prom)}" style="width:${Math.min(100, g.prom)}%"></i></div>
+            <div class="hb-dato"><b class="${histClaseNota(g.prom)}">${histPct(g.prom)}</b><small>${g.n} examen${g.n !== 1 ? 'es' : ''} · mejor ${histPct(g.mejor)}</small></div>
+        </div>`).join('')}</section>`;
+}
+
+function pintarHistorial() {
+    const esProgreso = histTab === 'progreso';
+    document.querySelectorAll('#historial-screen .hist-tab').forEach(b => b.classList.toggle('active', b.dataset.htab === histTab));
+    histOpcionesFiltros();
+    document.getElementById('hist-filtros').classList.toggle('hidden', esProgreso);
+    document.getElementById('hist-estudiante').classList.toggle('hidden', histTab !== 'todos');
+
+    const cont = document.getElementById('hist-contenido');
+    const stats = document.getElementById('hist-stats');
+    if (histErrorCarga) { stats.innerHTML = ''; cont.innerHTML = `<p class="hist-vacio hist-error"><i class="fas fa-triangle-exclamation"></i> ${escHtml(histErrorCarga)}</p>`; return; }
+    if (!histCargado) return;
+
+    if (esProgreso) {
+        stats.innerHTML = histHtmlTarjetas(histDatos);
+        const porMateria = histAgrupar(histDatos, r => r.materiaId, r => r.materia || r.materiaId);
+        const porEst = histAgrupar(histDatos, r => r.email, r => r.nombre || r.email);
+        const emailDe = new Map(histDatos.map(r => [r.nombre || r.email, r.email]));
+        porEst.forEach(g => { g.sub = emailDe.get(g.nombre) || ''; });
+        cont.innerHTML = (histHtmlBarras('Promedio por materia', 'fas fa-book', porMateria, false) +
+            histHtmlBarras('Promedio por estudiante', 'fas fa-user-graduate', porEst, true)) ||
+            '<p class="hist-vacio">Aún no hay exámenes registrados.</p>';
+        return;
+    }
+    const filas = histFiltrados();
+    stats.innerHTML = histHtmlTarjetas(filas);
+    cont.innerHTML = histHtmlTabla(filas);
+}
+
+// Exportar a Excel (.xlsx); si la librería no carga, se descarga un CSV
+function cargarLibreriaXlsx() {
+    return new Promise((resolve, reject) => {
+        if (window.XLSX) return resolve(window.XLSX);
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = () => resolve(window.XLSX);
+        s.onerror = () => reject(new Error('No se pudo cargar la librería de Excel'));
+        document.head.appendChild(s);
+    });
+}
+async function exportarHistorial() {
+    const filas = histFiltrados();
+    if (!filas.length) { Swal.fire({ icon: 'info', title: 'No hay datos para exportar', timer: 1800, showConfirmButton: false }); return; }
+    const encabezado = ['Estudiante', 'Correo', 'Materia', 'Modo', 'Puntaje (%)', 'Correctas', 'Total', 'Fecha', 'Duración', 'Estado'];
+    const datos = filas.map(r => [r.nombre || r.email, r.email, r.materia || r.materiaId, 'Examen', Math.round((r.porcentaje || 0) * 10) / 10,
+        r.correctas, r.total, histFormatoFecha(r.fechaMs), histFormatoDuracion(r.duracionSeg), (r.porcentaje || 0) >= UMBRAL_APROBADO ? 'Aprobado' : 'Reprobado']);
+    const nombreArchivo = `historial_${new Date().toISOString().slice(0, 10)}`;
+    try {
+        const X = await cargarLibreriaXlsx();
+        const ws = X.utils.aoa_to_sheet([encabezado, ...datos]);
+        ws['!cols'] = [28, 30, 38, 10, 12, 10, 8, 20, 10, 12].map(wch => ({ wch }));
+        const wb = X.utils.book_new();
+        X.utils.book_append_sheet(wb, ws, 'Historial');
+        X.writeFile(wb, `${nombreArchivo}.xlsx`);
+    } catch (e) {
+        const csv = '﻿' + [encabezado, ...datos].map(f => f.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = `${nombreArchivo}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+}
+
+(function conectarHistorial() {
+    const scr = document.getElementById('historial-screen');
+    scr.querySelector('.hist-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.hist-tab');
+        if (!b) return;
+        histTab = b.dataset.htab;
+        pintarHistorial();
+    });
+    ['hist-texto', 'hist-materia', 'hist-estudiante'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(id === 'hist-texto' ? 'input' : 'change', () => pintarHistorial());
+    });
+    document.getElementById('hist-limpiar').onclick = () => {
+        document.getElementById('hist-texto').value = '';
+        document.getElementById('hist-materia').value = '';
+        document.getElementById('hist-estudiante').value = '';
+        pintarHistorial();
+    };
+    document.getElementById('hist-exportar').onclick = exportarHistorial;
+    document.getElementById('hist-refrescar').onclick = () => cargarHistorial(true);
+})();
 
 // ================================================================
 // BOTÓN LOGIN — signInWithPopup (móvil y escritorio)
