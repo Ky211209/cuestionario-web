@@ -5,7 +5,14 @@ service cloud.firestore {
     // ---------- Funciones de ayuda ----------
     function conectado() { return request.auth != null; }
     function correo()    { return request.auth.token.email.lower(); }
-    function esAdmin()   { return conectado() && correo() == 'kholguinb2@unemi.edu.ec'; }
+    function esPrincipal() { return conectado() && correo() == 'kholguinb2@unemi.edu.ec'; }
+    function tieneRolAdmin() {
+      return conectado() && exists(/databases/$(database)/documents/usuarios_seguros/$(correo()))
+        && get(/databases/$(database)/documents/usuarios_seguros/$(correo())).data.get('rol', '') == 'admin';
+    }
+    function esAdmin()   { return esPrincipal() || tieneRolAdmin(); }
+    // Fichas que un administrador por rol puede tocar: ni la principal ni otros administradores
+    function fichaComun(email) { return email.lower() != 'kholguinb2@unemi.edu.ec' && resource.data.get('rol', 'usuario') != 'admin'; }
     function esPropio(email) { return conectado() && email.lower() == correo(); }
     // Revisores designados por la administradora (Admin → Verificación facial → Revisores)
     function esRevisor() {
@@ -44,8 +51,11 @@ service cloud.firestore {
     // =========================================================
     match /usuarios_seguros/{email} {
       allow read: if esAdmin() || esPropio(email);
-      allow create, delete: if esAdmin();
-      allow update: if esAdmin()
+      allow create: if esPrincipal()
+        || (esAdmin() && email.lower() != 'kholguinb2@unemi.edu.ec' && request.resource.data.get('rol', 'usuario') != 'admin');
+      allow delete: if esPrincipal() || (esAdmin() && fichaComun(email));
+      allow update: if esPrincipal()
+        || (esAdmin() && fichaComun(email) && request.resource.data.get('rol', 'usuario') != 'admin')
         || (esPropio(email)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dispositivos'])
             && request.resource.data.dispositivos.keys().hasAll(resource.data.get('dispositivos', {}).keys())
@@ -58,7 +68,8 @@ service cloud.firestore {
     // =========================================================
     match /auditoria_accesos/{docId} {
       allow create: if esAdmin() || (conectado() && request.resource.data.usuario.lower() == correo());
-      allow read, delete: if esAdmin();
+      allow read: if esAdmin();
+      allow delete: if esPrincipal();
       allow update: if false;
     }
 
@@ -147,12 +158,12 @@ service cloud.firestore {
     // Ajustes: los lee cualquier usuario conectado (los necesita al entrar); solo la administradora escribe.
     match /config_biometria/{doc} {
       allow read: if conectado();
-      allow write: if esAdmin();
+      allow write: if esPrincipal();
     }
     // Estudiantes eximidos de la cámara y revisores: cada uno ve solo su propia ficha.
     match /config_biometria_exentos/{email} {
       allow read: if esAdmin() || esPropio(email);
-      allow write: if esAdmin();
+      allow write: if esPrincipal() || (esAdmin() && email.lower() != correo());
     }
     match /config_biometria_revisores/{email} {
       allow read: if esAdmin() || esPropio(email);
@@ -162,7 +173,7 @@ service cloud.firestore {
     match /biometria/{email} {
       allow read: if esAdmin() || esPropio(email);
       allow create: if esPropio(email) && request.resource.data.email.lower() == correo();
-      allow update, delete: if esAdmin();
+      allow update, delete: if esPrincipal() || (esAdmin() && email.lower() != correo());
     }
     // Incidentes (otra persona, sin rostro, varias personas, intentos fallidos)
     match /verificaciones_faciales/{id} {
@@ -170,18 +181,18 @@ service cloud.firestore {
                     && request.resource.data.email == correo()
                     && request.resource.data.estado in ['cerrado_auto', 'pendiente', 'informativo'];
       allow read: if esAdmin() || esRevisor() || (conectado() && resource.data.email == correo());
-      allow update: if esAdmin()
+      allow update: if esPrincipal() || (esAdmin() && resource.data.email != correo())
                     || (esRevisor()
                         && request.resource.data.estado in ['revisado_falsa', 'revisado_confirmada']
                         && request.resource.data.resueltoPor == correo()
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltoPor', 'resueltoMs', 'nota']));
-      allow delete: if esAdmin();
+      allow delete: if esPrincipal();
     }
     // Capturas al registrar, al iniciar examen/estudio/juego y ante irregularidades
     match /capturas_faciales/{id} {
       allow create: if conectado() && request.resource.data.email == correo();
       allow read: if esAdmin() || esRevisor();
-      allow delete: if esAdmin();
+      allow delete: if esPrincipal();
       allow update: if false;
     }
 

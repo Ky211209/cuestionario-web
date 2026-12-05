@@ -202,3 +202,10 @@ Límites que ninguna regla puede cubrir (exigirían Cloud Functions, de pago): c
 
 ### Verificación al entrar y cambio de pantalla
 Una vez verificado el rostro al ingresar, no se vuelve a pedir al cambiar de pantalla (por ejemplo, del panel de administración al simulador) durante `validezEntradaMin` minutos (por defecto 15; se cambia en Admin → Verificación facial → Ajustes; 0 = pedir siempre). Se borra al cerrar sesión. Exámenes, estudio y juegos siguen verificando.
+
+
+## Preguntas falladas y administradores por rol
+
+- **Falladas:** una lista por estudiante y materia (`progreso_estudio/{correo}_{materia}__falladas`), compartida entre Estudio y Examen. Estudio: «Cantidad de preguntas → Mis falladas». Examen: hasta la mitad de cada bloque (o 10 de 20) sale de la lista. Se quita al acertar 2 veces.
+- **Administradores:** la principal (`ADMIN_EMAIL`) y quien tenga rol Admin en Usuarios. El de rol no puede cambiar a otros administradores, los ajustes faciales ni su propia exención, y sigue sujeto a verificación facial y límite de dispositivos.
+- **Publique `firestore.rules`** en la consola de Firebase para que esto funcione.

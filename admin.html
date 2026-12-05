@@ -1860,9 +1860,12 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
         llenarSelectMaterias('modal-materia', false);
 
         // ── AUTH ────────────────────────────────────────────────────────
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
             if (user) {
-                if (user.email.toLowerCase() !== ADMIN_EMAIL) {
+                const correo = user.email.toLowerCase();
+                let permitido = correo === ADMIN_EMAIL;
+                if (!permitido) { try { permitido = (await getDoc(doc(db, 'usuarios_seguros', correo))).data()?.rol === 'admin'; } catch (e) { console.warn(e); } }
+                if (!permitido) {
                     Swal.fire({ icon: 'error', title: 'Acceso Denegado' }).then(() => {
                         signOut(auth).then(() => window.location.href = 'index.html');
                     });
@@ -3472,7 +3475,17 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             document.getElementById('edit-email').scrollIntoView({ behavior: 'smooth' });
         };
 
-        window.confirmDelete = (email) => {
+        // Administradores por rol: no pueden tocar a otros administradores, dar ese rol ni cambiar su propia verificación
+        const soyPrincipal = () => (auth.currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+        const miCorreo = () => (auth.currentUser?.email || '').toLowerCase();
+        const soloPrincipal = () => Swal.fire({ icon: 'info', title: 'Reservado', text: 'Esta acción solo la puede hacer la administradora principal.', confirmButtonColor: '#1a73e8' });
+        async function esCuentaProtegida(email) {
+            if (email === ADMIN_EMAIL) return true;
+            return (await getDoc(doc(db, 'usuarios_seguros', email))).data()?.rol === 'admin';
+        }
+
+        window.confirmDelete = async (email) => {
+            if (!soyPrincipal() && await esCuentaProtegida(email)) return soloPrincipal();
             Swal.fire({ title: '¿Eliminar usuario?', icon: 'warning', showCancelButton: true,
                 confirmButtonText: 'Sí, eliminar', confirmButtonColor: '#ea4335' })
             .then(async (r) => {
@@ -3480,7 +3493,8 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             });
         };
 
-        window.resetDispositivos = (email) => {
+        window.resetDispositivos = async (email) => {
+            if (!soyPrincipal() && await esCuentaProtegida(email)) return soloPrincipal();
             Swal.fire({
                 title: '¿Resetear dispositivos?',
                 html: `<p style="color:#444;">Se eliminarán <strong>todos los dispositivos registrados</strong> de:<br>
@@ -3517,6 +3531,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             if (!email) return Swal.fire('Atención', 'Escribe el correo del estudiante.', 'warning');
             const rol = document.getElementById('edit-rol').value;
             const maxDisp = parseInt(document.getElementById('edit-limit').value);
+            if (!soyPrincipal() && (rol === 'admin' || await esCuentaProtegida(email))) return soloPrincipal();
 
             // Recoger materias seleccionadas (solo si es usuario)
             let materiasAsignadas = [];
@@ -4023,7 +4038,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             if (!vfBandeja) {
                 vfBandeja = montarBandeja(document.getElementById('vf-bandeja'), {
                     db, fs: { collection, query, orderBy, limit, getDocs, where, updateDoc, doc },
-                    usuario: { email: ADMIN_EMAIL },
+                    usuario: { email: miCorreo() },
                     auditar: (t, d) => registrarAdmin(t, d), alContar: vfMostrarPendientes
                 });
             } else vfBandeja.recargar();
@@ -4072,6 +4087,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             };
             VF_CAMPOS.forEach(([k, , tipo]) => { if (tipo === 'number') d[k] = Number(document.getElementById('vf-c-' + k).value); });
             const limpio = normalizarAjustes(d);
+            if (!soyPrincipal()) return soloPrincipal();
             const anterior = (await getDoc(doc(db, 'config_biometria', 'ajustes')).catch(() => null));
             const eraActivo = anterior && anterior.exists() && anterior.data().activo === true;
             if (limpio.activo && !eraActivo) {
@@ -4081,7 +4097,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
                 if (!r.isConfirmed) return;
             }
             try {
-                await setDoc(doc(db, 'config_biometria', 'ajustes'), { ...limpio, actualizado: serverTimestamp(), actualizadoPor: ADMIN_EMAIL });
+                await setDoc(doc(db, 'config_biometria', 'ajustes'), { ...limpio, actualizado: serverTimestamp(), actualizadoPor: miCorreo() });
                 registrarAdmin('facial_ajustes', `${limpio.activo ? 'Activa' : 'Desactivada'} · login ${limpio.umbralLogin} · continuo ${limpio.umbralContinuo} · cada ${limpio.intervaloSeg}s · ${limpio.fallosSeguidos} fallos`);
                 vfPintarAjustes(limpio);
                 Swal.fire({ icon: 'success', title: 'Ajustes guardados', text: limpio.activo ? 'Se aplican a quien abra o recargue la página.' : 'La verificación está apagada.', timer: 2200, showConfirmButton: false });
@@ -4123,7 +4139,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
                 const [us, bi, ex] = await Promise.all([
                     getDocs(collection(db, 'usuarios_seguros')), getDocs(collection(db, 'biometria')), getDocs(collection(db, 'config_biometria_exentos'))]);
                 const perfiles = new Map(bi.docs.map(d => [d.id, d.data()])), exentos = new Set(ex.docs.map(d => d.id));
-                vfEstCache = us.docs.filter(d => (d.data().rol || 'usuario') !== 'admin' && d.id !== ADMIN_EMAIL).map(d => ({
+                vfEstCache = us.docs.filter(d => d.id !== ADMIN_EMAIL).map(d => ({
                     email: d.id, nombre: (perfiles.get(d.id) || {}).nombre || '', registrado: perfiles.has(d.id), creadoMs: (perfiles.get(d.id) || {}).creadoMs || 0, exento: exentos.has(d.id) }));
                 vfPintarEstudiantes();
             } catch (e) {
@@ -4146,15 +4162,17 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
             const r = ev.target.closest('[data-reset]'), x = ev.target.closest('[data-exento]');
             if (r) {
                 const email = r.dataset.reset;
+                if (!soyPrincipal() && email === miCorreo()) return soloPrincipal();
                 const c = await Swal.fire({ icon: 'warning', title: '¿Restablecer el rostro?', html: `Se borrará el registro facial de <b>${vfEsc(email)}</b>. Deberá registrarlo de nuevo en su próximo ingreso.`, showCancelButton: true, confirmButtonText: 'Sí, restablecer', cancelButtonText: 'Cancelar', confirmButtonColor: '#d93025' });
                 if (!c.isConfirmed) return;
                 try { await deleteDoc(doc(db, 'biometria', email)); registrarAdmin('facial_perfil_restablecido', email); await vfCargarEstudiantes(); }
                 catch (e) { console.warn(e); Swal.fire({ icon: 'error', title: 'No se pudo restablecer', confirmButtonColor: '#1a73e8' }); }
             } else if (x) {
                 const email = x.dataset.exento, ya = vfEstCache.find(e => e.email === email)?.exento;
+                if (!soyPrincipal() && email === miCorreo()) return soloPrincipal();
                 try {
                     if (ya) await deleteDoc(doc(db, 'config_biometria_exentos', email));
-                    else await setDoc(doc(db, 'config_biometria_exentos', email), { email, por: ADMIN_EMAIL, fechaMs: Date.now() });
+                    else await setDoc(doc(db, 'config_biometria_exentos', email), { email, por: miCorreo(), fechaMs: Date.now() });
                     registrarAdmin('facial_exencion', `${email}: ${ya ? 'vuelve a exigirse' : 'eximido'}`); await vfCargarEstudiantes();
                 } catch (e) { console.warn(e); Swal.fire({ icon: 'error', title: 'No se pudo guardar', confirmButtonColor: '#1a73e8' }); }
             }
@@ -4173,7 +4191,7 @@ body.dark .mt-foot .txt, body.dark .mt-previa { color: #8ab8ff; }
         async function vfAgregarRevisor() {
             const inp = document.getElementById('vf-rev-mail'); const email = inp.value.trim().toLowerCase();
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { Swal.fire({ icon: 'info', title: 'Escriba un correo válido', confirmButtonColor: '#1a73e8' }); return; }
-            try { await setDoc(doc(db, 'config_biometria_revisores', email), { email, por: ADMIN_EMAIL, fechaMs: Date.now() }); inp.value = ''; registrarAdmin('facial_revisor', `Agregó a ${email}`); vfCargarRevisores(); }
+            try { await setDoc(doc(db, 'config_biometria_revisores', email), { email, por: miCorreo(), fechaMs: Date.now() }); inp.value = ''; registrarAdmin('facial_revisor', `Agregó a ${email}`); vfCargarRevisores(); }
             catch (e) { console.warn(e); Swal.fire({ icon: 'error', title: 'No se pudo agregar', confirmButtonColor: '#1a73e8' }); }
         }
         document.getElementById('vf-rev-lista').addEventListener('click', async (ev) => {

@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, getCountFromServer, serverTimestamp, query, orderBy, limit, onSnapshot, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, getCountFromServer, serverTimestamp, query, orderBy, limit, onSnapshot, where, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { Facial } from "./facial.js";
+import { registrarResultado, elegirConFalladas, depurarAvance } from "./falladas.js";
 
 function getDeviceId() {
     let id = localStorage.getItem('device_id');
@@ -315,7 +316,8 @@ window.addEventListener('unemi_meet_cerrado', () => {
 // ================================================================
 // CONFIGURACIÓN
 // ================================================================
-const ADMIN_EMAIL = "kholguinb2@unemi.edu.ec";
+const ADMIN_EMAIL = "kholguinb2@unemi.edu.ec";   // administradora principal
+let esAdminActual = false;   // principal, o con rol "admin" en usuarios_seguros
 const USUARIOS_PERMITIDOS = [
     "kholguinb2@unemi.edu.ec",
     "iastudillol@unemi.edu.ec",
@@ -399,12 +401,7 @@ const BLOQUES_EXAMEN_DEFECTO = {
         { nombre: 'Computación Forense', alias: [], cantidad: 8 },
         { nombre: 'Seguridad Informática', alias: ['Seguridad de la Información'], cantidad: 8 },
         { nombre: 'Auditoría de TI', alias: ['Auditoría de Tecnologías de la Información', 'Auditoría TI'], cantidad: 7 },
-        { nombre: 'Desarrollo de App Web', alias: ['Desarrollo de Aplicaciones Web', 'Desarrollo de Apps Web'], cantidad: 7 },
-        // Materias de repaso del banco que NO entran al examen (cantidad 0): solo se ven en modo Estudio
-        { nombre: 'Gestión de Base de Datos', alias: [], cantidad: 0 },
-        { nombre: 'Minería de Datos', alias: [], cantidad: 0 },
-        { nombre: 'Tecnologías de Conmutación y Enrutamiento', alias: [], cantidad: 0 },
-        { nombre: 'Escalabilidad de Redes', alias: ['Escalabilidad y Redes'], cantidad: 0 }
+        { nombre: 'Desarrollo de App Web', alias: ['Desarrollo de Aplicaciones Web', 'Desarrollo de Apps Web'], cantidad: 7 }
     ]
 };
 let bloquesExamenActivos = null;   // estructura de la materia en curso (null = materia normal)
@@ -430,7 +427,20 @@ function parsearBloquesTexto(texto) {
     return bloques;
 }
 
+// Solo cuentan los bloques que entran al examen (cantidad mayor que 0)
 function obtenerBloquesMateria(materia) {
+    const b = leerBloquesMateria(materia);
+    return b ? b.filter(x => x.cantidad > 0) : null;
+}
+
+// En una materia con bloques solo se muestran las preguntas de esos bloques; las demás siguen en el banco
+function soloDelExamen(preguntas, bloques) {
+    if (!bloques || !bloques.length) return preguntas;
+    const lista = preguntas.filter(q => indiceBloque(q, bloques) >= 0);
+    return lista.length ? lista : preguntas;   // banco sin etiquetas: no se oculta nada
+}
+
+function leerBloquesMateria(materia) {
     if (!materia) return null;
     if (typeof materia.examen_bloques === 'string' && materia.examen_bloques.trim()) {
         const b = parsearBloquesTexto(materia.examen_bloques);
@@ -471,15 +481,84 @@ function agruparPorBloques(preguntas, bloques) {
     return { porBloque, otras };
 }
 
-function armarExamenPorBloques(preguntas, bloques) {
+function armarExamenPorBloques(preguntas, bloques, items = {}) {
     const { porBloque } = agruparPorBloques(preguntas, bloques);
     const resultado = [], faltantes = [];
     bloques.forEach((b, i) => {
-        const elegidas = barajar(porBloque[i]).slice(0, b.cantidad);
+        const elegidas = elegirConFalladas(porBloque[i], b.cantidad, items);
         if (elegidas.length < b.cantidad) faltantes.push({ nombre: b.nombre, hay: elegidas.length, necesita: b.cantidad });
         resultado.push(...elegidas);
     });
     return { preguntas: resultado, faltantes };
+}
+
+// ================================================================
+// PREGUNTAS FALLADAS: se guardan en progreso_estudio/{correo}_{materia}__falladas
+// ================================================================
+let falladas = {};                 // lista de la materia en curso (ver falladas.js)
+let contadasIntento = new Set();   // en estudio, cada pregunta cuenta una sola vez por sesión
+let falladasSesion = 0;            // fallos de la sesión de estudio en curso
+const refFalladas = (materia) => doc(db, 'progreso_estudio', `${currentUserEmail}_${materia}__falladas`);
+
+async function leerFalladas(materia) {
+    try {
+        const d = await getDoc(refFalladas(materia));
+        return d.exists() ? { ...(d.data().items || {}) } : {};
+    } catch (e) { console.warn('No se pudieron leer las preguntas falladas:', e); return {}; }
+}
+
+// Guarda solo lo que cambió (merge): una lectura fallida nunca borra la lista
+function guardarFalladas(materia, cambios) {
+    if (!currentUserEmail || !Object.keys(cambios).length) return;
+    const items = Object.fromEntries(Object.entries(cambios).map(([id, v]) => [id, v === null ? deleteField() : v]));
+    setDoc(refFalladas(materia), { materia, usuario: currentUserEmail, items, actualizado: serverTimestamp() }, { merge: true })
+        .catch(e => console.warn('No se pudieron guardar las preguntas falladas:', e));
+}
+
+function anotarEstudio(question, respuesta) {
+    if (currentMode !== 'study' || contadasIntento.has(question.id)) return;
+    contadasIntento.add(question.id);
+    const correcta = evaluarRespuesta(question, respuesta).esCorrectaExacta;
+    if (!correcta) falladasSesion++;
+    const r = registrarResultado(falladas, question, correcta);
+    if (r !== undefined) guardarFalladas(currentMateria, { [question.id]: r });
+}
+
+// Al terminar un examen: falladas y sin responder entran a la lista; los aciertos descuentan
+function anotarExamen() {
+    const cambios = {};
+    questions.forEach((q, i) => {
+        const resp = selectedAnswers[i];
+        const correcta = !respuestaVacia(q, resp) && evaluarRespuesta(q, resp).esCorrectaExacta;
+        const r = registrarResultado(falladas, q, correcta);
+        if (r !== undefined) cambios[q.id] = r;
+    });
+    guardarFalladas(currentMateria, cambios);
+}
+
+// Falladas que hay en la selección actual (toda la materia o un bloque)
+function contarFalladas(items, bloques, sel) {
+    return Object.values(items).filter(v => {
+        if (!bloques) return true;
+        const i = indiceBloque({ origen: v.o }, bloques);
+        return sel === '' ? i >= 0 : i === Number(sel);
+    }).length;
+}
+
+let falladasPanel = { materia: '', items: {} };
+function pintarOpcionFalladas() {
+    const op = document.querySelector('#cantidad-select option[value="falladas"]');
+    if (!op) return;
+    const sel = bloquesPanel ? document.getElementById('materia-estudio-select').value : '';
+    op.textContent = `Mis falladas (${contarFalladas(falladasPanel.items, bloquesPanel, sel)})`;
+}
+async function cargarFalladasPanel(materia) {
+    falladasPanel = { materia, items: {} };
+    pintarOpcionFalladas();
+    const items = await leerFalladas(materia);
+    if (falladasPanel.materia !== materia) return;   // ya se abrió otra materia
+    falladasPanel.items = items;
+    pintarOpcionFalladas();
 }
 
 // Evalúa una respuesta del usuario (número o arreglo) contra la(s) correcta(s).
@@ -678,9 +757,12 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         const maxDispFinal = userData?.max_dispositivos || 2;
+        // Panel y funciones de administración: principal o rol "admin". El control de dispositivos y la
+        // verificación facial se le siguen aplicando a quien es administrador solo por rol.
+        esAdminActual = esAdminUser || userData?.rol === 'admin';
         currentUserEmail = userEmail;
         currentUserName = user.displayName || userEmail;
-        iniciarMantenimiento(userEmail, esAdminUser);
+        iniciarMantenimiento(userEmail, esAdminActual);
         crearMarcaDeAgua(userEmail);
         crearOverlay();
         registrarAcceso('inicio_sesion');
@@ -694,11 +776,11 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('setup-screen').classList.remove('hidden');
         document.body.classList.remove('auth-mode');
         document.getElementById('user-display').classList.remove('hidden');
-        configurarPestanasSuperiores(esAdminUser);
+        configurarPestanasSuperiores(esAdminActual);
         document.getElementById('user-info').innerText = inicialesNombreApellido(currentUserName || userEmail);
         { const n=document.getElementById('um-nombre'), c=document.getElementById('um-email'), ad=document.getElementById('um-admin');
           if (n) n.textContent = currentUserName; if (c) c.textContent = userEmail;
-          if (ad) ad.classList.toggle('hidden', !esAdminUser); }
+          if (ad) ad.classList.toggle('hidden', !esAdminActual); }
 
         const welcomeName = document.getElementById('user-welcome-name');
         const welcomeSub = document.getElementById('user-welcome-sub');
@@ -786,7 +868,7 @@ async function obtenerMateriasConfiguradas() {
 // MENÚ DE MATERIAS EN TARJETAS (agrupadas por semestre)
 // ================================================================
 const NOMBRES_SEMESTRE = { 1: 'Primer', 2: 'Segundo', 3: 'Tercer', 4: 'Cuarto', 5: 'Quinto', 6: 'Sexto', 7: 'Séptimo', 8: 'Octavo', 9: 'Noveno', 10: 'Décimo' };
-const CLAVE_CONTEOS = 'qz_conteos';
+const CLAVE_CONTEOS = 'qz_conteos_v2';
 let materiasMenu = [];                 // materias que este usuario puede ver
 const datosTarjeta = {};               // id -> { total, avance, portada }
 const filtroMenu = { semestre: 'todos', texto: '', soloConPreguntas: false };
@@ -995,8 +1077,10 @@ async function cargarDatosTarjetas() {
     const faltan = ids.filter(id => typeof conteos[id] !== 'number');
     await Promise.all(faltan.map(async (id) => {
         try {
-            const snap = await getCountFromServer(collection(db, `bancos_preguntas/${id}/preguntas`));
-            conteos[id] = snap.data().count;
+            const ref = collection(db, `bancos_preguntas/${id}/preguntas`);
+            const bloques = obtenerBloquesMateria(materiasMenu.find(m => m.id === id));
+            if (bloques) conteos[id] = soloDelExamen((await getDocs(ref)).docs.map(d => d.data()), bloques).length;
+            else conteos[id] = (await getCountFromServer(ref)).data().count;
         } catch (e) { conteos[id] = null; }
     }));
     if (miCarga !== cargaDatosId) return;
@@ -1058,6 +1142,7 @@ function abrirPanelMateria(id) {
         ? '<option value="">Todas las materias</option>' + bloquesPanel.map((b, i) => `<option value="${i}">${escHtml(b.nombre)}</option>`).join('')
         : '';
     establecerModoPanel('exam');
+    cargarFalladasPanel(id);
 
     const tarjeta = document.getElementById('launch-card');
     tarjeta.className = `launch-card ${claseSemestre(m.semestre)}`;
@@ -1109,6 +1194,8 @@ function accionTarjeta(card) {
             if (tiempoSelect.value === '0') tiempoSelect.value = '20';
         }
     };
+
+    document.getElementById('materia-estudio-select').addEventListener('change', pintarOpcionFalladas);
 
     const secciones = document.getElementById('menu-secciones');
     secciones.addEventListener('click', (e) => { const card = e.target.closest('.mcard'); if (card) accionTarjeta(card); });
@@ -1199,19 +1286,21 @@ document.getElementById('btn-start').onclick = async () => {
             return;
         }
 
-        questions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const bloques = obtenerBloquesMateria(materiasMenu.find(x => x.id === currentMateria));
+        questions = soloDelExamen(snap.docs.map(d => ({ id: d.id, ...d.data() })), bloques);
+        falladas = await leerFalladas(currentMateria);
+        contadasIntento = new Set(); falladasSesion = 0;
         const bancoPorId = new Map(questions.map(q => [q.id, q]));   // para retomar el estudio con el mismo orden de preguntas
 
         // Estado del navegador y de los bloques para este intento
         marcadas = new Set(); maxVisitado = 0; sinGuardarAvance = false; navAgrupado = false;
-        const bloques = obtenerBloquesMateria(materiasMenu.find(x => x.id === currentMateria));
         bloquesExamenActivos = bloques;
         const cantidadSelect = document.getElementById('cantidad-select');
         const cantidadElegida = cantidadSelect ? cantidadSelect.value : '20';
 
         if (bloques && currentMode === "exam") {
             // Examen por bloques: N preguntas al azar de cada materia, en el orden de los bloques
-            const r = armarExamenPorBloques(questions, bloques);
+            const r = armarExamenPorBloques(questions, bloques, falladas);
             if (r.preguntas.length === 0) {
                 Swal.fire({ icon: 'info', title: 'Aviso', html: 'Ninguna pregunta de esta materia tiene la etiqueta de materia (columna <strong>origen</strong>) que pide el examen. Revise el Panel Administrativo.', confirmButtonColor: '#1a73e8' });
                 bloquesExamenActivos = null;
@@ -1227,6 +1316,22 @@ document.getElementById('btn-start').onclick = async () => {
                 if (!conf.isConfirmed) { bloquesExamenActivos = null; return; }
             }
             questions = r.preguntas;
+        } else if (currentMode === "study" && cantidadElegida === 'falladas') {
+            // Repaso: solo las falladas pendientes, organizadas por materia. No toca el avance guardado.
+            const sel = bloques ? document.getElementById('materia-estudio-select').value : '';
+            let lista = questions.filter(q => falladas[q.id]);
+            if (bloques) {
+                const grupos = agruparPorBloques(lista, bloques);
+                lista = (sel === '' ? grupos.porBloque : [grupos.porBloque[Number(sel)] || []]).flatMap(g => barajar(g));
+                navAgrupado = sel === '';
+            } else lista = barajar(lista);
+            if (!lista.length) {
+                Swal.fire({ icon: 'info', title: 'Sin preguntas falladas', text: 'No tiene preguntas falladas pendientes en esta selección.', confirmButtonColor: '#1a73e8' });
+                bloquesExamenActivos = null; navAgrupado = false;
+                return;
+            }
+            questions = lista;
+            sinGuardarAvance = true;
         } else if (bloques && currentMode === "study") {
             // Estudio de una materia con bloques: todas, o solo la materia elegida
             const sel = document.getElementById('materia-estudio-select').value;
@@ -1248,10 +1353,10 @@ document.getElementById('btn-start').onclick = async () => {
                 questions = barajar(questions).slice(0, 20);
             }
         } else {
-            // Materias normales: comportamiento original
+            // Materias normales
             questions = questions.sort(() => Math.random() - 0.5);
             if (currentMode === "exam") {
-                questions = questions.slice(0, 20);
+                questions = elegirConFalladas(questions, 20, falladas);
             } else {
                 if (cantidadElegida !== 'todas') questions = questions.slice(0, 20);
             }
@@ -1263,7 +1368,7 @@ document.getElementById('btn-start').onclick = async () => {
             if (!sinGuardarAvance) {
                 try {
                     const pd = await getDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`));
-                    if (pd.exists()) { avance = pd.data(); savedIndex = avance.indice || 0; }
+                    if (pd.exists()) { avance = bloques ? depurarAvance(pd.data(), bancoPorId) : pd.data(); savedIndex = avance.indice || 0; }
                 } catch(e) {}
             }
             if (savedIndex > 0 || (avance && avance.respuestas && Object.keys(avance.respuestas).length)) {
@@ -1288,6 +1393,8 @@ document.getElementById('btn-start').onclick = async () => {
                         navAgrupado = !!avance.agrupado;
                         currentIndex = Math.min(savedIndex, lista.length - 1);
                         maxVisitado = Math.max(currentIndex, ...Object.keys(avance.respuestas || {}).map(Number), 0);
+                        // Lo respondido en la vez anterior ya se contó
+                        Object.keys(avance.respuestas || {}).forEach(k => { if (lista[Number(k)]) contadasIntento.add(lista[Number(k)].id); });
                     }
                 } else {
                     try { await setDoc(doc(db, "progreso_estudio", `${currentUserEmail}_${currentMateria}`), { indice: 0, actualizado: serverTimestamp() }); } catch(e) {}
@@ -1704,6 +1811,7 @@ function renderDesplegables(question, cont) {
 
 // Helper: crear caja de feedback (soporta respuesta única o múltiple)
 function crearFeedbackBox(question, userAnswer) {
+    anotarEstudio(question, userAnswer);
     if (esPreguntaTexto(question)) {
         const { esCorrectaExacta } = evaluarRespuesta(question, userAnswer);
         const box = document.createElement('div');
@@ -1860,6 +1968,7 @@ function finalizarExamen() {
 
         const porcentaje = ((puntajeTotal / questions.length) * 100).toFixed(1);
         const resumenBloques = htmlResumenBloques();
+        anotarExamen();
         registrarIntentoExamen(correctas, parseFloat(porcentaje));
         registrarAcceso('examen_terminado', { materia: currentMateria, modo: currentMode, detalle: `${correctas} de ${questions.length} correctas · ${porcentaje}%` });
 
@@ -1883,16 +1992,29 @@ function finalizarExamen() {
             confirmButtonText: 'Ver Resultados Detallados'
         }).then(() => mostrarResultadosDetallados(correctas));
     } else {
+        const materia = currentMateria;
+        const pendientes = contarFalladas(falladas, bloquesExamenActivos, '');
         Swal.fire({
             icon: 'success', title: '¡Sesión Completada!',
-            text: 'Has terminado todas las preguntas de estudio.',
-            confirmButtonColor: '#1a73e8'
-        }).then(async () => {
+            html: `Has terminado todas las preguntas de estudio.${pendientes ? `<br><br>Falladas en esta sesión: <strong>${falladasSesion}</strong><br>Pendientes de repaso: <strong>${pendientes}</strong>` : ''}`,
+            confirmButtonColor: '#1a73e8', confirmButtonText: 'Volver al menú',
+            showDenyButton: pendientes > 0, denyButtonText: `Practicar mis falladas (${pendientes})`, denyButtonColor: '#1a73e8'
+        }).then(async (res) => {
             clearTimeout(relojGuardadoAvance);
             if (!sinGuardarAvance) { try { await setDoc(doc(db, 'progreso_estudio', `${currentUserEmail}_${currentMateria}`), { indice: 0, actualizado: serverTimestamp() }); } catch(e) {} }
             volverAlMenu();
+            if (res.isDenied) practicarFalladas(materia);
         });
     }
+}
+
+// Abre el repaso de falladas de una materia usando el mismo panel de inicio
+function practicarFalladas(materia) {
+    abrirPanelMateria(materia);
+    establecerModoPanel('study');
+    document.getElementById('tiempo-select').value = '0';
+    document.getElementById('cantidad-select').value = 'falladas';
+    document.getElementById('btn-start').click();
 }
 
 // 7. RESULTADOS DETALLADOS
@@ -2443,7 +2565,7 @@ window.volverAlMenu = volverAlMenu;
 //     (el avance, las respuestas y el tiempo restante se guardan antes de recargar).
 // Las preguntas y materias se leen de Firestore, por lo que siempre están al día.
 // ================================================================
-const ARCHIVOS_APP = ['index.html', 'script.js', 'style.css'];
+const ARCHIVOS_APP = ['index.html', 'script.js', 'style.css', 'falladas.js'];
 const INTERVALO_REVISION_MS = 5 * 60 * 1000;
 let firmaAppCargada = null;
 let actualizacionPendiente = false;
@@ -2528,6 +2650,8 @@ async function reanudarSiCorresponde() {
     try {
         const snap = await getDocs(collection(db, `bancos_preguntas/${sn.materia}/preguntas`));
         const porId = new Map(snap.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
+        falladas = await leerFalladas(sn.materia);
+        contadasIntento = new Set(Object.keys(sn.resp || {}).map(k => sn.ids[Number(k)])); falladasSesion = 0;
         const lista = [];
         for (const id of sn.ids) { const q = porId.get(id); if (!q) return; lista.push(q); }   // si el banco cambió, queda en el menú
         lista.forEach((q, i) => { if (sn.bl[i]) q._bloque = sn.bl[i]; });
@@ -2657,8 +2781,9 @@ function ocultarPestanasSuperiores() {
 // Puente para el módulo de batallas (batallas.js se carga solo al abrir esa pestaña)
 window.QZ = {
     get db() { return db; },
-    usuario: () => ({ email: currentUserEmail, nombre: currentUserName }),
+    usuario: () => ({ email: currentUserEmail, nombre: currentUserName, esAdmin: esAdminActual }),
     materias: () => materiasMenu,
+    filtrar: (materiaId, lista) => soloDelExamen(lista, obtenerBloquesMateria(materiasMenu.find(m => m.id === materiaId))),
     acceso: (tipo, detalle) => registrarAcceso(tipo, detalle),
     // Comprobación facial antes de un juego; mientras dure, la vigilancia continua queda activa
     puerta: async (ctx) => {
@@ -2687,7 +2812,7 @@ async function cargarBatallas() {
 }
 
 function mostrarVista(vista) {
-    if (vista === 'historial' && currentUserEmail !== ADMIN_EMAIL) vista = 'materias';   // solo administradora
+    if (vista === 'historial' && !esAdminActual) vista = 'materias';   // solo administradores
     if (hayQuizActivo()) return;                                                         // en un examen/estudio no se cambia de vista
     if (vistaActual === 'batallas' && vista !== 'batallas') {
         if (modBatallas && modBatallas.activa()) {                                       // no se sale en medio de una batalla

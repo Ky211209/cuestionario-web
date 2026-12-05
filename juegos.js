@@ -156,7 +156,8 @@ async function cargarBanco(mid) {
     if (banco[mid]) return banco[mid];
     const snap = await getDocs(collection(db, `bancos_preguntas/${mid}/preguntas`));
     const imgOpc = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i;
-    banco[mid] = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(q =>
+    const todas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    banco[mid] = (window.QZ && window.QZ.filtrar ? window.QZ.filtrar(mid, todas) : todas).filter(q =>
         !q.tipo && typeof q.respuesta === 'number' && Array.isArray(q.opciones) && q.opciones.length >= 2 &&
         q.opciones.every(o => typeof o === 'string' && o.trim() && !imgOpc.test(o.trim())) &&
         q.respuesta >= 0 && q.respuesta < q.opciones.length && (q.texto || q.pregunta));

@@ -88,6 +88,7 @@
             const email = user.email.toLowerCase();
             let permitido = email === ADMIN_EMAIL;
             if (!permitido) { try { permitido = (await getDoc(doc(db, 'config_biometria_revisores', email))).exists(); } catch (e) { permitido = false; } }
+            if (!permitido) { try { permitido = (await getDoc(doc(db, 'usuarios_seguros', email))).data()?.rol === 'admin'; } catch (e) { permitido = false; } }
             $('quien').innerHTML = `${user.displayName || ''}<br>${email}`; $('quien').classList.remove('hidden'); $('salir').classList.remove('hidden');
             if (!permitido) { $('sp-txt').textContent = `La cuenta ${email} no está autorizada como revisora. Si debería tener acceso, pídaselo a la administración.`; ver('vista-sin-permiso'); return; }
             ver('vista-bandeja');

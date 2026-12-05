@@ -79,7 +79,7 @@ async function mostrarLobby() {
         <div class="bt-cab"><h2><i class="fas fa-hand-fist"></i> Duelo</h2><p>Reta a un compañero: respondan las mismas preguntas y cada acierto le quita vida a tu rival.</p></div>
 
         <div class="bt-card">
-            <h3>1. Elige tu personaje${(u.email || '').toLowerCase() === 'kholguinb2@unemi.edu.ec' ? ' <a class="bt-gestionar" href="admin.html#personajes" title="Subir, cambiar o desactivar personajes"><i class="fas fa-cog"></i> Gestionar personajes</a>' : ''}</h3>
+            <h3>1. Elige tu personaje${u.esAdmin ? ' <a class="bt-gestionar" href="admin.html#personajes" title="Subir, cambiar o desactivar personajes"><i class="fas fa-cog"></i> Gestionar personajes</a>' : ''}</h3>
             <div class="bt-pjs" id="bt-pjs">${personajes.map(p => `
                 <button type="button" class="bt-pj-card${p.id === pjElegido ? ' sel' : ''}" data-id="${esc(p.id)}">
                     <img src="${esc(p.img)}" alt="" loading="lazy"><span>${esc(p.nombre)}</span>
@@ -197,7 +197,8 @@ async function crearSala() {
         if (Q.puerta && !(await Q.puerta({ modo: 'juego', materiaId, materia: mat ? mat.nombre : materiaId }))) return;
 
         const snap = await getDocs(collection(db, `bancos_preguntas/${materiaId}/preguntas`));
-        const aptas = preguntaAptas(snap.docs);
+        const visibles = new Set((Q.filtrar ? Q.filtrar(materiaId, snap.docs.map(d => ({ id: d.id, ...d.data() }))) : snap.docs).map(d => d.id));
+        const aptas = preguntaAptas(snap.docs.filter(d => visibles.has(d.id)));
         if (aptas.length < n) {
             Swal.fire({ icon: 'info', title: 'Faltan preguntas', html: `Esta materia tiene <b>${aptas.length}</b> preguntas de una sola respuesta y se necesitan <b>${n}</b>. Prueba con otra materia${n === 20 ? ' o con 10 preguntas' : ''}.`, confirmButtonColor: '#1a73e8' });
             return;
